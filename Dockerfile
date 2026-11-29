@@ -14,7 +14,9 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 COPY docker/start-api.sh /usr/local/bin/start-api
 RUN chmod +x /usr/local/bin/start-api \
-    && useradd --system --no-create-home appuser
+    && useradd --system --no-create-home appuser \
+    && mkdir -p /srv/notification-secrets \
+    && chown appuser /srv/notification-secrets
 
 COPY app ./app
 RUN pip install --no-index --no-deps --no-build-isolation -e .

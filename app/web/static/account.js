@@ -1,4 +1,7 @@
 document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => ({
+  telegramToken: '',
+  telegramChatId: '',
+  telegramSaved: false,
   mode: document.body.dataset.mode,
   user: null,
   users: [],
@@ -37,8 +40,46 @@ document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => (
     try {
       this.user = await this.requestApi('/me');
       if (this.mode === 'admin') await this.loadUsers();
+      if (this.mode === 'account') {
+        const r = await fetch('/api/v1/notifications/settings', {
+          credentials: 'same-origin'
+        });
+        if (r.ok) {
+          const data = await window.readApiResponse(r);
+          this.telegramChatId = data.chat_id || '';
+          this.telegramSaved = data.token_saved;
+        }
+      }
     } catch (e) {
       this.error = e.message;
+    }
+  },
+  async saveTelegram() {
+    this.error = '';
+    this.message = '';
+    this.busy = true;
+    try {
+      const response = await fetch('/api/v1/notifications/settings', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({
+          chat_id: this.telegramChatId,
+          bot_token: this.telegramToken || null
+        })
+      });
+      const data = await window.readApiResponse(response);
+      if (!response.ok) throw Error(typeof data?.detail === 'string' ? data.detail : 'Check your Telegram settings.');
+      this.telegramSaved = data.token_saved;
+      this.message = 'Telegram settings saved.';
+    } catch (e) {
+      this.error = e.message;
+    } finally {
+      this.telegramToken = '';
+      this.busy = false;
     }
   },
   async submitLogin() {

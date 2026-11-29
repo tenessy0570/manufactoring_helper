@@ -11,6 +11,7 @@ from app.domains.invention.tables import InventionRequestTable as InventionReque
 from app.domains.manufacturing.tables import RecipeTable as RecipeTable
 from app.domains.market.tables import MarketPriceTable as MarketPriceTable
 from app.domains.market.tables import MarketStateTable as MarketStateTable
+from app.domains.notifications import tables as _notifications  # noqa: F401
 from app.domains.production.tables import ProductionTable as ProductionTable
 from app.domains.profiles.tables import ProfileDefaultTable as ProfileDefaultTable
 from app.domains.profiles.tables import ProfileTable as ProfileTable

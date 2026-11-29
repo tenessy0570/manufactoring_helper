@@ -37,6 +37,9 @@ services:
     environment:
       POSTGRES_HOST: postgres
       REDIS_HOST: redis
+      TELEGRAM_KEY_FILE: /srv/notification-secrets/key
+    volumes:
+      - notification_secrets:/srv/notification-secrets
     ports:
       - "${APP_PORT:-8000}:8000"
     depends_on:
@@ -124,6 +127,22 @@ services:
       redis:
         condition: service_healthy
 
+  notifications-worker:
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.notifications"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      TELEGRAM_KEY_FILE: /srv/notification-secrets/key
+    volumes:
+      - notification_secrets:/srv/notification-secrets
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
+  notification_secrets:
   postgres_data:
   redis_data:

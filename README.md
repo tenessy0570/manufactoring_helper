@@ -100,3 +100,18 @@ Compare manufacturing candidates, demand, margins and production time.
 ### Interhub trading
 
 ![Interhub trading settings and sample opportunities](docs/screenshots/interhub-trading.png)
+
+## Telegram reminders
+
+In **My account**, save your personal bot token and numeric Telegram user ID. Open the bot in
+Telegram and press **Start** first. The **Notifications** page schedules a message after a delay
+in minutes or hours and lets you cancel pending reminders.
+
+The dedicated notifications worker sends overdue reminders after downtime. Last attempts and
+successful sends are persisted. An interrupted send with an unknown delivery outcome is marked
+`uncertain` instead of being blindly repeated; check Telegram before scheduling a replacement.
+
+Bot tokens are encrypted in PostgreSQL. Docker automatically persists the encryption key in the
+`notification_secrets` volume shared by the API and notifications worker. Back up this volume
+alongside PostgreSQL; losing the key makes saved tokens unreadable. An explicit
+`TELEGRAM_ENCRYPTION_KEY` can be configured instead. Tokens are never returned by the settings API.

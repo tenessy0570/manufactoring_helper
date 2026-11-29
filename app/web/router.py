@@ -91,3 +91,8 @@ async def get_browser_config_script(request: Request) -> Response:
         + ");",
         media_type="application/javascript",
     )
+
+
+@router.get("/notifications", response_class=HTMLResponse)
+async def get_notifications_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request=request, name="notifications.html")

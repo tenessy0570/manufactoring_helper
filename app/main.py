@@ -17,6 +17,7 @@ from app.domains.history.router import router as history_router
 from app.domains.invention.router import router as invention_router
 from app.domains.manufacturing.router import router as manufacturing_router
 from app.domains.market.router import router as market_router
+from app.domains.notifications.router import router as notification_router
 from app.domains.production.router import router as production_router
 from app.domains.profiles.router import router as profile_router
 from app.domains.trading.router import router as trading_router
@@ -38,6 +39,7 @@ def create_app(
     app.state.refresh_policy = settings.refresh_policy
     install_error_handlers(app)
     app.include_router(account_router)
+    app.include_router(notification_router)
     app.include_router(health_router)
     app.include_router(catalog_router)
     app.include_router(market_router)

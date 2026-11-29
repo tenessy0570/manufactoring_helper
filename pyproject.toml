@@ -9,6 +9,7 @@ description = "EVE Online manufacturing profitability scanner"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "cryptography>=43",
     "uvicorn[standard]>=0.30",
     "sqlalchemy[asyncio]>=2.0",
     "asyncpg>=0.29",

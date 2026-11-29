@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     redis_port: int = 6379
     redis_password: SecretStr
 
+    telegram_key_file: str = ".local/telegram-encryption.key"
+    telegram_encryption_key: SecretStr = SecretStr("")
+
     memory_cache_max_items: int = 10_000
     memory_cache_ttl_seconds: int = 60
 

@@ -466,6 +466,29 @@ return 'PASS: exclude, persist, restore and 25-item pagination';
                 }
                 return 'PASS: frontend hides raw server failures';})()""")
             )
+            call("Page.navigate", {"url": url + "/account"})
+            time.sleep(1)
+            account_checks = (ROOT / "tests/frontend/account_scenarios.js").read_text(
+                encoding="utf-8"
+            )
+            evaluate(account_checks + "\nprepareAccountPreview()")
+            for width in (1440, 390):
+                call(
+                    "Emulation.setDeviceMetricsOverride",
+                    {"width": width, "height": 1000, "deviceScaleFactor": 1, "mobile": False},
+                )
+                time.sleep(0.2)
+                print(evaluate("checkAccountLayout()"))
+                shot = call("Page.captureScreenshot", {"format": "png"})["result"]["data"]
+                (Path(tempfile.gettempdir()) / f"eve-account-{width}.png").write_bytes(
+                    base64.b64decode(shot)
+                )
+            call("Page.navigate", {"url": url + "/notifications"})
+            time.sleep(1)
+            scenarios = (ROOT / "tests/frontend/notifications_scenarios.js").read_text(
+                encoding="utf-8"
+            )
+            print(evaluate(scenarios + "\ncheckNotificationsWorkflow()"))
             if errors:
                 raise RuntimeError(str(errors))
             print("PASS: no uncaught JavaScript errors")

@@ -14,7 +14,7 @@
       class="content"
       {% if mode == 'login' %}style="max-width:500px;margin:8vh auto"{% endif %}
     >
-      <div class="page-heading"><div><h1>{% if mode == "admin" %}User administration{% elif mode == "login" %}Log in{% else %}My account{% endif %}</h1><p>{% if mode == "login" %}Use the account provided by your administrator.{% elif mode == "admin" %}Manage access to EVE Manufacturing.{% else %}Manage your login and password.{% endif %}</p></div></div>
+      <div class="page-heading"><div><h1>{% if mode == "admin" %}User administration{% elif mode == "login" %}Log in{% else %}My account{% endif %}</h1><p>{% if mode == "login" %}Use the account provided by your administrator.{% elif mode == "admin" %}Manage access to EVE Manufacturing.{% else %}Manage your account, security and Telegram reminders.{% endif %}</p></div></div>
       <p
         class="error-banner"
         x-show="error"
@@ -29,7 +29,7 @@
         role="status"
         x-cloak
       ></p>
-      <section class="market-panel" style="padding:22px">
+      <section class="market-panel {% if mode == 'account' %}account-settings-shell{% endif %}" style="padding:22px">
       {% if mode == "login" %}<p
         class="profile-notice"
         x-show="new URLSearchParams(location.search).has('changed')"
@@ -50,20 +50,32 @@
         :disabled="busy"
         x-text="busy?'Signing in...':'Log in'"
       ></button></form><p class="muted">No public registration. First superuser: run the documented create-superuser command on the server.</p>
-    {% elif mode == "account" %}<p>Signed in as <strong x-text="user?.username"></strong><span x-show="user?.is_superuser"> (superuser)</span></p><a class="button secondary" href="/admin" x-show="user?.is_superuser">User administration</a><button type="button" class="button secondary" @click="logout()">Log out</button><h2 style="margin-top:24px">Change password</h2><form @submit.prevent="changePassword()" class="account-form"><label>Current password<input
-      type="password"
-      x-model="currentPassword"
-      autocomplete="current-password"
-      required
-      maxlength="128"
-    ></label><label>New password<input
-      type="password"
-      x-model="newPassword"
-      autocomplete="new-password"
-      required
-      minlength="12"
-      maxlength="128"
-    ></label><button class="button primary" :disabled="busy">Change password</button></form><p class="muted">Changing your password signs you out on all devices.</p>
+    {% elif mode == "account" %}
+    <div class="account-overview">
+      <div class="account-identity"><span class="account-avatar" aria-hidden="true" x-text="(user?.username||'U').slice(0,1).toUpperCase()"></span><div><strong x-text="user?.username"></strong><span class="account-role" x-text="user?.is_superuser?'Administrator':'Member'"></span></div></div>
+      <div class="account-toolbar"><a class="button secondary" href="/admin" x-show="user?.is_superuser">User administration</a><button type="button" class="button secondary" @click="logout()">Log out</button></div>
+    </div>
+    <div class="account-settings-grid">
+      <section class="account-settings-card">
+        <div class="account-card-heading"><span class="account-card-icon telegram-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 3L3 10l7 3 3 7 8-17zM10 13l5-5"/></svg></span><div><h2>Telegram notifications</h2><p class="muted">Connect your bot to receive reminders.</p></div></div>
+        <p class="account-token-status" :class="telegramSaved?'connected':'not-connected'" x-text="telegramSaved?'Bot connected':'Not configured'"></p>
+        <form class="account-form" @submit.prevent="saveTelegram()">
+          <label>Personal bot token<input type="password" x-model="telegramToken" autocomplete="off" maxlength="200" :placeholder="telegramSaved?'Leave blank to keep saved token':'Paste token from BotFather'"></label>
+          <label>Telegram user ID<input x-model="telegramChatId" inputmode="numeric" pattern="[1-9][0-9]*" required maxlength="20" placeholder="Your numeric user ID"></label>
+          <div class="account-form-actions"><button class="button primary" :disabled="busy">Save settings</button><a class="text-button" href="/notifications">Open reminders</a></div>
+        </form>
+        <details class="account-setup-help"><summary>How to connect</summary><ol><li>Create your personal bot with <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">BotFather</a>.</li><li>Open your bot in Telegram and press Start.</li><li>Enter the token and your numeric Telegram user ID, then save.</li></ol><p>Your saved token is encrypted and is never displayed here.</p></details>
+      </section>
+      <section class="account-settings-card">
+        <div class="account-card-heading"><span class="account-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 018 0v4M12 14v3"/></svg></span><div><h2>Password &amp; security</h2><p class="muted">Update your account password.</p></div></div>
+        <form @submit.prevent="changePassword()" class="account-form">
+          <label>Current password<input type="password" x-model="currentPassword" autocomplete="current-password" required maxlength="128"></label>
+          <label>New password<input type="password" x-model="newPassword" autocomplete="new-password" required minlength="12" maxlength="128" placeholder="At least 12 characters"></label>
+          <div class="account-form-actions"><button class="button secondary" :disabled="busy">Change password</button></div>
+        </form>
+        <p class="account-security-note">Changing your password signs you out on all devices.</p>
+      </section>
+    </div>
     {% else %}<h2>Create user</h2><form @submit.prevent="createUser()"><div class="filter-grid"><label>Username<input
       x-model="newUsername"
       autocomplete="off"

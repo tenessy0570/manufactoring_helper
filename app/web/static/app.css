@@ -2505,3 +2505,68 @@ td {
         flex-shrink: 0
     }
 }
+
+
+.notification-form {
+    display: grid;
+    gap: 18px;
+}
+.notification-form > label {
+    display: grid;
+    gap: 8px;
+    color: #95a5b2;
+    font-size: 12px;
+}
+.notification-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 110px;
+    resize: vertical;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #303842;
+    border-radius: 7px;
+    background: #141a21;
+    color: #cdd8e3;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.notification-form textarea:focus {
+    border-color: #65dca4;
+    outline: 1px solid #65dca4;
+}
+.notification-form textarea::placeholder { color: #687583; }
+.notification-form .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.notification-form > button { justify-self: start; }
+@media(max-width:600px) {
+    .notification-form .filter-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.account-settings-shell { background: transparent; border: 0; padding: 0 !important; }
+.account-overview { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:20px 24px; margin-bottom:20px; background:#171e25; border:1px solid #303842; border-radius:12px; }
+.account-identity { display:flex; gap:14px; align-items:center; }
+.account-identity strong { display:block; font-size:18px; }
+.account-avatar { display:grid; place-items:center; width:48px; height:48px; border-radius:12px; background:#233e34; color:#79deb0; font-size:22px; font-weight:700; }
+.account-role { color:#91a4b2; font-size:12px; }
+.account-toolbar, .account-form-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.account-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+.account-settings-card { padding:24px; border:1px solid #303842; border-radius:12px; background:#171e25; min-width:0; }
+.account-card-heading { display:flex; gap:14px; align-items:center; margin-bottom:22px; }
+.account-card-heading h2 { margin:0 0 5px; font-size:17px; }
+.account-card-heading p { margin:0; }
+.account-card-icon { width:42px; height:42px; padding:10px; border-radius:10px; color:#8fadc5; background:#21303c; flex-shrink:0; }
+.account-card-icon svg { width:100%; height:100%; }
+.telegram-icon { color:#79c9f4; background:#1d3445; }
+.account-token-status { display:inline-block; font-size:11px; padding:5px 10px; border-radius:6px; margin:0 0 20px; }
+.account-token-status.connected { color:#8ce0b5; background:#203d30; }
+.account-token-status.not-connected { color:#a6b1bc; background:#26303a; }
+.account-settings-card .account-form { max-width:none; }
+.account-form-actions { margin-top:4px; }
+.account-setup-help { margin-top:24px; padding-top:18px; border-top:1px solid #303842; font-size:12px; color:#91a4b2; }
+.account-setup-help summary { color:#a1c9df; cursor:pointer; }
+.account-setup-help ol { list-style:decimal; padding-left:20px; margin-top:12px; line-height:1.9; }
+.account-setup-help a { color:#79c9f4; }
+.account-security-note { margin:22px 0 0; padding-top:18px; border-top:1px solid #303842; font-size:12px; color:#91a4b2; }
+@media(max-width:1000px) { .account-settings-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) { .account-overview { align-items:flex-start; flex-direction:column; padding:18px; } .account-settings-card { padding:18px; } }
