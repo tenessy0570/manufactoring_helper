@@ -67,7 +67,8 @@ only; no personal account data is included.
 
 ### Opportunities
 
-Compare manufacturing candidates, demand, margins and production time.
+Compare manufacturing candidates, demand, margins, production time, daily volume share and
+prices against trading history. Copy item names directly from the results.
 
 ![Manufacturing opportunities with sample results](docs/screenshots/opportunities-results.png)
 
@@ -100,6 +101,14 @@ Compare manufacturing candidates, demand, margins and production time.
 ### Interhub trading
 
 ![Interhub trading settings and sample opportunities](docs/screenshots/interhub-trading.png)
+
+### Account settings
+
+![Account settings with Telegram connection and password security cards](docs/screenshots/account-settings.png)
+
+### Scheduled notifications
+
+![Telegram reminder form with pending and sent sample notifications](docs/screenshots/telegram-notifications.png)
 
 ## Telegram reminders
 
