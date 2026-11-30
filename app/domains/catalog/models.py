@@ -1,10 +1,15 @@
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, Field, PositiveInt
 
 from app.core.repository import FilterClause
 
 MASS_PRODUCTION_META_GROUP_IDS = (1, 2)
+
+
+class CatalogCategory(StrEnum):
+    SHIPS = "Ships"
 
 
 class MarketGroup(BaseModel):
@@ -31,6 +36,7 @@ class ItemType(CatalogCandidate):
 
 
 class ItemTypeClause(FilterClause):
+    include_ships: bool = False
     search: str | None = Field(default=None, min_length=1, max_length=200)
     type_ids: list[int] | None = Field(default=None, max_length=1000)
     exclude_type_ids: list[int] | None = Field(default=None, max_length=1000)

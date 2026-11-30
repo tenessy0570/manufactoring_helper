@@ -258,3 +258,32 @@ def test_rigs_under_separate_modifications_root_are_included_without_other_branc
     assert rig.is_rig
     assert rig.category == "Ship and Module Modifications"
     assert rig.group_path == [955, 1111, 965, 1235]
+
+
+def test_selector_includes_ships_for_manual_calculator_catalog() -> None:
+    tree = [
+        *groups(),
+        MarketGroup(market_group_id=90, name="Ships"),
+        MarketGroup(market_group_id=91, name="Cruisers", parent_group_id=90, types=[119]),
+        MarketGroup(market_group_id=92, name="Capital Ships", parent_group_id=90, types=[120]),
+    ]
+    ships = [
+        candidate
+        for candidate in MarketTreeSelector().select(tree)
+        if candidate.category == "Ships"
+    ]
+    assert [candidate.type_id for candidate in ships] == [119, 120]
+
+
+async def test_ships_only_in_explicit_catalog_search(session: AsyncSession) -> None:
+    repository = SQLItemTypeRepository(session)
+    await repository.upsert_many([item(10), item(119, name="Vagabond", category="Ships")])
+    assert [value.type_id for value in await repository.find()] == [10]
+    assert await repository.count(ItemTypeClause(include_ships=True)) == 2
+    assert [
+        value.type_id
+        for value in await repository.find(ItemTypeClause(search="vagabond", include_ships=True))
+    ] == [119]
+    assert [value.type_id for value in await repository.find(ItemTypeClause(type_ids=[119]))] == [
+        119
+    ]

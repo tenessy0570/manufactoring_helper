@@ -19,6 +19,9 @@ class CatalogGateway(ABC):
     @abstractmethod
     async def get_meta_group_id(self, type_id: int) -> int | None: ...
 
+    async def get_component_meta_group_id(self, type_id: int) -> int | None:
+        return await self.get_meta_group_id(type_id)
+
     @abstractmethod
     async def resolve_names(self, type_ids: Sequence[int]) -> dict[int, str]: ...
 
@@ -57,6 +60,16 @@ class EsiEverefCatalogGateway(CatalogGateway):
                 return None
             raise
         return TypeMetadata.model_validate(data).meta_group_id
+
+    async def get_component_meta_group_id(self, type_id: int) -> int | None:
+        try:
+            data = await self._everef.get_json(f"/types/{type_id}")
+        except HttpStatusError as error:
+            if error.status_code == 404:
+                return None
+            raise
+        # EVE Ref omits meta_group_id for ordinary industry components.
+        return TypeMetadata.model_validate(data).meta_group_id or 1
 
     async def resolve_names(self, type_ids: Sequence[int]) -> dict[int, str]:
         ids = sorted(set(type_ids))

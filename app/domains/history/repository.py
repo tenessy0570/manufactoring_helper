@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, CursorResult, Numeric, Select, cast, delet
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import DEFAULT_REFRESH, RefreshPolicy
+from app.domains.catalog.models import CatalogCategory
 from app.domains.catalog.tables import ItemTypeTable
 from app.domains.history.models import HistoryDay, HistoryState, LiquidityItem, LiquidityQuery
 from app.domains.history.tables import HistoryDayTable, HistoryStateTable
@@ -151,6 +152,8 @@ class SQLHistoryRepository(HistoryRepository):
     def _build_catalog_conditions(self, query: LiquidityQuery) -> list[ColumnElement[bool]]:
         items = ItemTypeTable
         conditions: list[ColumnElement[bool]] = [items.is_active.is_(True)]
+        if query.type_ids is None:
+            conditions.append(items.category != CatalogCategory.SHIPS)
         if query.type_ids is not None:
             conditions.append(items.type_id.in_(query.type_ids))
         if query.exclude_type_ids is not None:

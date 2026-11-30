@@ -57,7 +57,9 @@ class CatalogSyncService:
             raise ValueError("Empty catalog; previous data preserved")
         existing = {
             item.type_id: item
-            for item in await self._repository.find(ItemTypeClause(is_active=None))
+            for item in await self._repository.find(
+                ItemTypeClause(is_active=None, include_ships=True)
+            )
         }
         names = await self._gateway.resolve_names(
             [item.type_id for item in candidates if item.type_id not in existing]

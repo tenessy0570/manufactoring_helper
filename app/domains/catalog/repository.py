@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.core.repository import Page, Repository, SQLAlchemyRepository
-from app.domains.catalog.models import ItemType, ItemTypeClause
+from app.domains.catalog.models import CatalogCategory, ItemType, ItemTypeClause
 from app.domains.catalog.tables import ItemTypeTable
 
 
@@ -41,6 +41,8 @@ class SQLItemTypeRepository(
     def _build_conditions(self, clause: ItemTypeClause | None) -> list[ColumnElement[bool]]:
         clause = clause or ItemTypeClause()
         conditions: list[ColumnElement[bool]] = []
+        if not clause.include_ships and clause.type_ids is None:
+            conditions.append(self.table.category != CatalogCategory.SHIPS)
         if clause.search is not None:
             conditions.append(self.table.name.icontains(clause.search, autoescape=True))
         for field, values in (

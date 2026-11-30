@@ -96,7 +96,7 @@ window.manufacturingFeatures.push(() => ({
   },
   async loadMaterialNames() {
     const seq = this.detailSequence;
-    const ids = [...new Set((this.selected?.materials || (this.calculator ? this.page.items[0]?.materials : []) || []).map(m => m.type_id))].filter(id => !this.materialNames[id]);
+    const ids = [...new Set((this.selected?.materials || (this.calculator ? this.page.items[0]?.materials : []) || []).map(m => m.type_id).concat(this.calculator?this.flattenSourcingPlan().map(m=>m.type_id):[]))].filter(id => !this.materialNames[id]);
     this.materialNamesMessage = '';
     if (this.demo) {
       this.materialNames = {

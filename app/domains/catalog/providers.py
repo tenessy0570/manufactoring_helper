@@ -12,6 +12,7 @@ from app.domains.catalog.names import ItemNameService
 from app.domains.catalog.repository import ItemTypeRepository, SQLItemTypeRepository
 from app.domains.catalog.selector import MarketTreeSelector
 from app.domains.catalog.service import CatalogService, CatalogSyncService
+from app.domains.catalog.technology import ComponentTechnologyService
 from app.infrastructure.esi import EsiClient
 from app.infrastructure.esi.client import make_compatibility_date_provider
 from app.infrastructure.everef import EverefClient
@@ -56,6 +57,12 @@ class CatalogProvider(Provider):
         self, gateway: CatalogGateway, cache: CacheService, settings: Settings
     ) -> ItemNameService:
         return ItemNameService(gateway, cache, settings.item_names_cache_seconds)
+
+    @provide(scope=Scope.APP)
+    def provide_component_technology(
+        self, gateway: CatalogGateway, cache: CacheService, settings: Settings
+    ) -> ComponentTechnologyService:
+        return ComponentTechnologyService(gateway, cache, settings.item_names_cache_seconds)
 
     service = provide(CatalogService, scope=Scope.REQUEST)
 

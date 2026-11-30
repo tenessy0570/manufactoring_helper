@@ -136,6 +136,7 @@ document.addEventListener('alpine:init', () => {
         system_cost_index: '0',
         min_product_volume: '',
         include_invention_cost: false,
+        build_materials_if_cheaper: false,
         fresh_only: false,
         require_full_run_demand: false,
         rank_by: 'profit_per_day',
@@ -244,11 +245,11 @@ document.addEventListener('alpine:init', () => {
         values.is_rig = false;
       } else if (form.category) values.categories = [form.category];
       if (this.calculator) {
-        const allowed = ['manufacturing_runs', 'hub_id', 'material_hub_id', 'material_order_type', 'product_order_type', 'sales_tax', 'buy_broker_fee', 'sell_broker_fee', 'facility_tax', 'system_cost_index', 'include_invention_cost', 'buy_demand_tolerance_pct'];
+        const allowed = ['build_materials_if_cheaper', 'manufacturing_runs', 'hub_id', 'material_hub_id', 'material_order_type', 'product_order_type', 'sales_tax', 'buy_broker_fee', 'sell_broker_fee', 'facility_tax', 'system_cost_index', 'include_invention_cost', 'buy_demand_tolerance_pct'];
         for (const key of Object.keys(values))
           if (!allowed.includes(key)) delete values[key];
       }
-      if (!this.calculator) delete values.manufacturing_runs;
+      if (!this.calculator) {delete values.manufacturing_runs;delete values.build_materials_if_cheaper;}
       if (!this.calculator) values.exclude_type_ids = [...new Set([...(values.exclude_type_ids || []), ...this.excludedItems.map(v => v.type_id)])];
       values.offset = offset;
       for (const [key, value] of Object.entries(values)) {
@@ -389,6 +390,24 @@ document.addEventListener('alpine:init', () => {
     },
     getProductionLineCount() {
       return Number(this.resultForm.production_lines) || 1;
+    },
+    sourcingExpanded: {},
+    flattenSourcingPlan() {
+      const result=[];
+      const visit=(node,depth,path,parents)=>{
+        result.push({...node,depth,path,parents});
+        (node.children||[]).forEach((child,index)=>visit(child,depth+1,path+'.'+index,[...parents,path]));
+      };
+      (this.page.batch?.sourcing_plan?.materials||[]).forEach((node,index)=>visit(node,0,String(index),[]));
+      return result;
+    },
+    getVisibleSourcingNodes() {
+      return this.flattenSourcingPlan().filter(node=>node.parents.every(path=>this.sourcingExpanded[path]));
+    },
+    getSourcingPurchaseCost(node) {
+      if(node.purchase_cost==null)return null;
+      const rate=this.appliedForm?.material_order_type==='buy'?Number(this.appliedForm.buy_broker_fee||0)/100:0;
+      return Number(node.purchase_cost)*(1+rate);
     },
     getDailyVolumeShareColor(value) {
       if (value == null || !Number.isFinite(Number(value))) return '';

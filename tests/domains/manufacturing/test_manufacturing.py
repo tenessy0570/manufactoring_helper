@@ -383,7 +383,9 @@ async def test_api_defaults_and_validation(session: AsyncSession) -> None:
             single = await client.get("/api/v1/manufacturing/calculator/10", params=settings)
             assert single.status_code == 200
             assert {
-                key: value for key, value in single.json().items() if key != "batch"
+                key: value
+                for key, value in single.json().items()
+                if key not in {"batch", "sourcing_warning"}
             } == reference.json()
         scoped = await client.get(
             "/api/v1/manufacturing/calculator/10",

@@ -325,3 +325,16 @@ async def test_history_due_and_restarted_sync_follow_saved_daily_timestamp(
         saved = await restored.get_state(REGION, 10)
         assert saved is not None
         assert saved.synced_at == deadline
+
+
+async def test_ships_excluded_from_bulk_candidates_but_available_by_id(
+    session: AsyncSession,
+) -> None:
+    repository = await seed(session)
+    await SQLItemTypeRepository(session).upsert_many(
+        [item(11999, name="Vagabond", category="Ships")]
+    )
+    bulk = await repository.find_candidates(LiquidityQuery(), NOW)
+    assert 11999 not in {candidate.type_id for candidate in bulk}
+    manual = await repository.find_candidates(LiquidityQuery(type_ids=[11999]), NOW)
+    assert [candidate.type_id for candidate in manual] == [11999]

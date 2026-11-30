@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -162,10 +163,41 @@ class BuyDemandEstimate(BaseModel):
 
 
 class CalculatorQuery(ManufacturingQuery):
+    build_materials_if_cheaper: bool = False
     manufacturing_runs: int = Field(default=1, ge=1, le=1_000_000_000)
 
 
+class MaterialSource(StrEnum):
+    BUY = "buy"
+    BUILD = "build"
+
+
+class SourcingDecision(BaseModel):
+    type_id: int
+    quantity: int
+    source: MaterialSource
+    cost: Decimal
+    broker_fee: Decimal = Decimal(0)
+    purchase_cost: Decimal | None = None
+    manufacturing_runs: int = 0
+    produced_units: int = 0
+    job_cost: Decimal = Decimal(0)
+    invention_cost: Decimal = Decimal(0)
+    children: list["SourcingDecision"] = Field(default_factory=list)
+
+
+class SourcingPlan(BaseModel):
+    materials: list[SourcingDecision]
+    warnings: list[str] = Field(default_factory=list)
+    complete: bool = True
+    material_cost: Decimal
+    broker_fee: Decimal
+    market_cost: Decimal
+    savings: Decimal
+
+
 class BatchCalculation(BaseModel):
+    sourcing_plan: SourcingPlan | None = None
     runs: int
     units: int
     materials: list[MaterialCost]
@@ -187,6 +219,7 @@ class BatchCalculation(BaseModel):
 
 
 class CalculatorPage(OpportunityPage):
+    sourcing_warning: str | None = None
     batch: BatchCalculation | None = None
 
 

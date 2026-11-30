@@ -6,6 +6,7 @@ from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import DEFAULT_REFRESH, RefreshPolicy
+from app.domains.catalog.models import CatalogCategory
 from app.domains.catalog.tables import ItemTypeTable
 from app.domains.health.models import DataProgress, FreshnessReport, SourceFreshness
 from app.domains.history.tables import HistoryStateTable
@@ -33,7 +34,9 @@ class SQLProgressRepository(ProgressRepository):
 
     async def get_data_progress(self, hub: HubId) -> DataProgress:
         eligible = select(ItemTypeTable.type_id).where(
-            ItemTypeTable.is_active.is_(True), ItemTypeTable.meta_group_id.in_([1, 2])
+            ItemTypeTable.is_active.is_(True),
+            ItemTypeTable.category != CatalogCategory.SHIPS,
+            ItemTypeTable.meta_group_id.in_([1, 2]),
         )
         total = await self._session.scalar(select(func.count()).select_from(eligible.subquery()))
         t2 = await self._session.scalar(
@@ -90,7 +93,9 @@ class SQLProgressRepository(ProgressRepository):
 
     async def get_freshness_report(self, hub: HubId, now: datetime) -> FreshnessReport:
         sources = []
-        active_catalog = select(ItemTypeTable.type_id).where(ItemTypeTable.is_active.is_(True))
+        active_catalog = select(ItemTypeTable.type_id).where(
+            ItemTypeTable.is_active.is_(True), ItemTypeTable.category != CatalogCategory.SHIPS
+        )
         history_scope = active_catalog.union(select(MarketPriceTable.type_id))
         specifications: list[tuple[str, Any, Any, Any, list[Any]]] = [
             (

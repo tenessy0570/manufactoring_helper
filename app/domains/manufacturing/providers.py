@@ -6,11 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import RefreshPolicy, Settings
 from app.core.repository import UnitOfWork
+from app.domains.catalog.repository import ItemTypeRepository
+from app.domains.catalog.technology import ComponentTechnologyService
 from app.domains.history.repository import HistoryRepository
 from app.domains.invention.repository import InventionRepository
 from app.domains.manufacturing.gateway import EverefIndustryGateway, IndustryClient, IndustryGateway
 from app.domains.manufacturing.repository import ManufacturingRepository, SQLManufacturingRepository
 from app.domains.manufacturing.service import ManufacturingService, ManufacturingSyncService
+from app.domains.manufacturing.sourcing import MaterialSourcingService
 from app.domains.market.quotes import MarketQuoteReader
 
 
@@ -42,9 +45,25 @@ class ManufacturingProvider(Provider):
         invention: InventionRepository,
         sync: ManufacturingSyncService,
         refresh_policy: RefreshPolicy,
+        catalog: ItemTypeRepository,
+        technology: ComponentTechnologyService,
+        settings: Settings,
     ) -> ManufacturingService:
         return ManufacturingService(
-            repository, history, invention=invention, sync=sync, refresh_policy=refresh_policy
+            repository,
+            history,
+            invention=invention,
+            sync=sync,
+            refresh_policy=refresh_policy,
+            sourcing=MaterialSourcingService(
+                repository,
+                catalog,
+                invention,
+                sync.sync_if_stale,
+                settings.calculator_material_max_depth,
+                settings.calculator_material_max_types,
+                technology.get_meta_group_id,
+            ),
         )
 
     @provide(scope=Scope.REQUEST)

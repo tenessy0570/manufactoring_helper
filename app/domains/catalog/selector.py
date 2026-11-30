@@ -1,7 +1,7 @@
 from collections import defaultdict
 from collections.abc import Sequence
 
-from app.domains.catalog.models import CatalogCandidate, MarketGroup
+from app.domains.catalog.models import CatalogCandidate, CatalogCategory, MarketGroup
 
 ROOT_NAMES = frozenset({"ship equipment", "ammunition & charges", "drones"})
 
@@ -27,7 +27,7 @@ class MarketTreeSelector:
         def visit(group: MarketGroup, category: str, path: list[int], is_rig: bool) -> None:
             if group.market_group_id in path:
                 raise ValueError("Cycle in market group tree")
-            if "capital" in group.name.lower():
+            if category != CatalogCategory.SHIPS and "capital" in group.name.lower():
                 return
             path = [*path, group.market_group_id]
             is_rig = is_rig or group.name.strip().lower() == "rigs"
@@ -47,6 +47,12 @@ class MarketTreeSelector:
 
         for root in sorted(roots, key=lambda item: item.market_group_id):
             visit(root, root.name, [], False)
+        for ship_root in groups:
+            if (
+                ship_root.parent_group_id is None
+                and ship_root.name.strip().lower() == CatalogCategory.SHIPS.lower()
+            ):
+                visit(ship_root, CatalogCategory.SHIPS, [], False)
         for group in groups:
             if group.name.strip().lower() != "rigs":
                 continue

@@ -19,6 +19,7 @@ from app.domains.manufacturing.models import (
     RecipeState,
 )
 from app.domains.manufacturing.repository import ManufacturingRepository
+from app.domains.manufacturing.sourcing import MaterialSourcingService
 from app.domains.market.enums import OrderSide
 
 
@@ -69,7 +70,9 @@ class ManufacturingService:
         invention: InventionRepository | None = None,
         sync: ManufacturingSyncService | None = None,
         refresh_policy: RefreshPolicy = DEFAULT_REFRESH,
+        sourcing: MaterialSourcingService | None = None,
     ) -> None:
+        self._sourcing = sourcing
         self._repository, self._history, self._clock = repository, history, clock
         self._invention = invention
         self._sync = sync
@@ -167,6 +170,48 @@ class ManufacturingService:
             else None,
             covered_units=covered_units,
         )
+        if calculator_query.build_materials_if_cheaper and self._sourcing is not None:
+            plan = await self._sourcing.plan(type_id, calculator_query)
+            if plan is None:
+                calculator_page.sourcing_warning = (
+                    "Material sourcing comparison unavailable; market purchase costs are shown."
+                )
+            if plan is not None and {node.type_id for node in plan.materials} != {
+                material.type_id for material in calculator_page.batch.materials
+            }:
+                calculator_page.sourcing_warning = (
+                    "Recipes changed during calculation; recalculate to compare material sourcing."
+                )
+                plan = None
+            if plan is not None:
+                batch = calculator_page.batch
+                batch.total_cost += (
+                    plan.material_cost
+                    + plan.broker_fee
+                    - batch.material_cost
+                    - batch.procurement_broker_fee
+                )
+                batch.material_cost = plan.material_cost
+                batch.procurement_broker_fee = plan.broker_fee
+                batch.profit = (
+                    batch.net_revenue - batch.total_cost if batch.net_revenue is not None else None
+                )
+                batch.margin_pct = (
+                    batch.profit / batch.material_cost * 100
+                    if batch.profit is not None and batch.material_cost
+                    else None
+                )
+                batch.sourcing_plan = plan
+                by_type = {node.type_id: node for node in plan.materials}
+                batch.materials = [
+                    material.model_copy(
+                        update={
+                            "cost": by_type[material.type_id].cost,
+                            "price": by_type[material.type_id].cost / material.quantity,
+                        }
+                    )
+                    for material in batch.materials
+                ]
         return calculator_page
 
     async def get_opportunities(

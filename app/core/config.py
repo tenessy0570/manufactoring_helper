@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     redis_port: int = 6379
     redis_password: SecretStr
 
+    calculator_material_max_depth: int = Field(default=8, ge=1, le=20)
+    calculator_material_max_types: int = Field(default=100, ge=1, le=500)
+
     telegram_key_file: str = ".local/telegram-encryption.key"
     telegram_encryption_key: SecretStr = SecretStr("")
 

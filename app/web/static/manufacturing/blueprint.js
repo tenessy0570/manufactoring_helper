@@ -32,6 +32,7 @@ window.manufacturingFeatures.push(() => ({
         search: name,
         limit: 50
       });
+      if (this.calculator) params.set('include_ships', 'true');
       const data = await this.requestApi('/api/v1/catalog/items?' + params);
       if (seq === this.blueprintSequence) {
         this.blueprintMatches = data.items;
