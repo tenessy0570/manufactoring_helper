@@ -11,6 +11,17 @@ async function checkFrontendWorkflow() {
   app.progressNow=timeBefore;
 
   check(!app.error && app.page.items.length > 0, 'Initial opportunities load');
+  const clipboardDescriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+  let copiedName='';
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copiedName=text;}}});
+  try {
+    const copyButton=document.querySelector('.copy-item-name');
+    copyButton.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    check(app.selected===null,'Copy keyboard must not open item');
+    copyButton.click();await new Promise(resolve=>setTimeout(resolve,20));await app.$nextTick();
+    check(copiedName===app.page.items[0].name&&app.selected===null,'Copies item name without opening details');
+    check(copyButton.title==='Copied','Copy feedback');
+  } finally {if(clipboardDescriptor)Object.defineProperty(navigator,'clipboard',clipboardDescriptor);else delete navigator.clipboard;}
   app.filtersOpen = true;
   await app.$nextTick();
   check([...document.querySelectorAll('[x-model^="form."]')].every(

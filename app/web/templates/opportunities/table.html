@@ -59,7 +59,15 @@
               loading="lazy"
               @error="$el.style.visibility='hidden'"
             >
-            <div><strong x-text="item.name"></strong><span><span
+            <div><div class="opportunity-name-heading"><strong x-text="item.name"></strong>
+              <button type="button" class="copy-item-name" @click.stop="copyItemName(item)"
+                @keydown.stop :disabled="copyingItemId === item.type_id"
+                :aria-label="copiedItemId === item.type_id ? 'Copied' : 'Copy name: ' + item.name"
+                :title="copiedItemId === item.type_id ? 'Copied' : 'Copy item name'"
+                :class="{'is-copied':copiedItemId === item.type_id}">
+                <svg x-show="copiedItemId !== item.type_id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>
+                <svg x-show="copiedItemId === item.type_id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>
+              </button></div><span><span
               class="tech-tag"
               x-text="item.meta_group_id === 2 ? 'T2' : item.meta_group_id === 1 ? 'T1' : 'ITEM'"
             ></span> <span

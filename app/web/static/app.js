@@ -8,6 +8,8 @@ document.addEventListener('alpine:init', () => {
     filtersOpen: true,
     error: '',
     storageWarning: '',
+    copiedItemId: null,
+    copyingItemId: null,
     requestSequence: 0,
     appliedForm: null,
     appliedSettings: {},
@@ -326,6 +328,34 @@ document.addEventListener('alpine:init', () => {
     },
     getHubName(id) {
       return this.hubs.find(h => h.id === id)?.name || id;
+    },
+    async copyItemName(item) {
+      this.copyingItemId = item.type_id;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(item.name);
+        copied = true;
+      } catch (_) {
+        const previousFocus = document.activeElement;
+        const input = document.createElement('textarea');
+        input.value = item.name;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.append(input);
+        input.select();
+        try { copied = document.execCommand('copy'); } catch (_) {}
+        input.remove();
+        previousFocus?.focus();
+      }
+      this.copyingItemId = null;
+      if (copied) {
+        this.copiedItemId = item.type_id;
+        setTimeout(() => {
+          if (this.copiedItemId === item.type_id) this.copiedItemId = null;
+        }, 2000);
+      } else {
+        this.error = 'Clipboard unavailable. Select the item name and copy it manually.';
+      }
     },
     formatMoney(value) {
       if (value === null || value === undefined) return '—';
