@@ -1,0 +1,64 @@
+<section class="production-chain" aria-label="Production chain">
+  <div class="production-section-heading"><h3>Production stages</h3></div>
+  <template x-if="!selected.stages?.length">
+    <details class="production-chain-setup">
+      <summary>Add a production chain</summary>
+      <p class="muted">Compare buying and building components recursively. Existing expenses stay unchanged. New stages start with estimates only.</p>
+      <div class="production-chain-setup-fields">
+        <label>Final manufacturing runs<input type="number" min="1" max="1000000000" step="1" x-model="chainRuns"></label>
+        <button type="button" class="button secondary" @click="initialiseChain()" :disabled="busy||!chainRuns">Plan chain</button>
+      </div>
+      <p class="muted">Uses the hub, material price side and installation taxes below. Component invention costs are excluded here; enable them in Blueprint calculator for a fuller comparison.</p>
+    </details>
+  </template>
+  <template x-if="selected.stages?.length">
+    <div>
+      <p class="muted">Build components first, then assemble the final product. Costs of linked components are recorded in their own stages, once.</p>
+      <details x-show="selected.chain_warnings?.length"><summary>Saved calculation warnings</summary><template x-for="(warning,index) in selected.chain_warnings||[]" :key="index"><p class="muted" x-text="warning"></p></template></details>
+      <div class="production-stage-list">
+        <template x-for="stage in getVisibleStages()" :key="stage.id">
+          <div class="production-stage-row" :class="{'stage-active':selectedStageId===stage.id,'stage-purchased':!isStageActive(stage.id)}">
+            <button type="button" class="production-stage-main" @click="assignEntryStage(stage.id)" :disabled="busy||!isStageActive(stage.id)" :aria-pressed="selectedStageId===stage.id">
+              <span class="material-name"><img :src="'https://images.evetech.net/types/'+stage.type_id+'/icon?size=32'" alt="" width="32" height="32"><span><strong x-text="stage.name"></strong><small x-text="stage.parent_id?'For '+getStageName(stage.parent_id):'Final assembly'"></small></span></span>
+              <span><strong x-text="isStageActive(stage.id)?stage.manufacturing_runs.toLocaleString('en-US')+' runs':'Buy component'"></strong><small x-text="stage.required_units.toLocaleString('en-US')+' units needed'"></small></span>
+              <span><strong class="materials-tone" x-text="formatMoney(getStageRecordedCost(stage.id))+' ISK'"></strong><small>Recorded expense</small></span>
+              <span class="production-stage-status" x-text="isStageActive(stage.id)?(stage.status==='completed'?'Completed':'In progress'):'Buying'"></span>
+            </button>
+            <button type="button" class="button secondary production-source-toggle" x-show="stage.parent_id" @click="setStageSource(stage,isStageActive(stage.id)?'buy':'build')" :disabled="busy" x-text="isStageActive(stage.id)?'Buy instead':'Build instead'"></button>
+          </div>
+        </template>
+      </div>
+      <button type="button" class="text-button" x-show="lastSourceChange" @click="undoSourceChange()" :disabled="busy">Undo last Buy / Build change</button>
+      <template x-if="selectedStage && isStageActive(selectedStage.id)">
+        <section class="production-stage-editor">
+          <div class="production-section-heading"><h4 x-text="selectedStage.name"></h4></div>
+          <form @submit.prevent="saveStage()">
+            <fieldset :disabled="busy">
+              <div class="production-stage-workbar">
+                <label>Runs<input type="number" min="1" max="1000000000" step="1" x-model="stageDetails.manufacturing_runs" required></label>
+                <template x-if="selectedStage.parent_id"><label>Actual output units<input type="number" min="0" max="1000000000" step="1" x-model="stageDetails.actual_units" placeholder="Not known yet"></label></template>
+                <button class="button secondary">Save stage</button>
+                <span class="muted" x-text="Number(stageDetails.manufacturing_runs||0)*selectedStage.units_per_run+' output units / '+selectedStage.required_units+' needed'"></span>
+              </div>
+              <details class="production-stage-metadata"><summary>Status, comment &amp; estimate</summary>
+                <div class="filter-grid"><label>Status<select x-model="stageDetails.status"><option value="in_progress">In progress</option><option value="completed">Completed</option></select></label><label>Comment<input x-model="stageDetails.comment" maxlength="2000"></label></div>
+                <p class="muted" x-show="getStageEstimate(selectedStage)!==null" x-text="'Own-stage estimate at creation: '+formatMoney(getStageEstimate(selectedStage))+' ISK. Not a recorded expense.'"></p>
+                <p class="muted">Runs set the quantity for both Fill and Copy. Save stage updates the plan; recorded transactions stay unchanged. Set final actual output in Batch details.</p>
+              </details>
+            </fieldset>
+          </form>
+          {% include "production/purchase_list.html" %}
+          <details class="production-stage-inputs"><summary>Inputs for this stage</summary>
+            <template x-for="material in selectedStage.materials" :key="material.type_id">
+              <div class="production-stage-input">
+                <span class="material-name"><img :src="'https://images.evetech.net/types/'+material.type_id+'/icon?size=32'" alt="" width="24" height="24"><span x-text="material.name"></span></span>
+                <span x-text="(material.quantity_per_run*selectedStage.manufacturing_runs).toLocaleString('en-US')"></span>
+                <div class="production-input-actions"><button type="button" class="text-button" x-show="material.supplied_by&&!material.buy_instead" @click="selectStage(material.supplied_by)">Open build stage</button><button type="button" class="text-button" @click="changeInputSource(material)" :disabled="busy" x-text="material.supplied_by&&!material.buy_instead?'Buy instead':'Build instead'"></button></div>
+              </div>
+            </template>
+          </details>
+        </section>
+      </template>
+    </div>
+  </template>
+</section>

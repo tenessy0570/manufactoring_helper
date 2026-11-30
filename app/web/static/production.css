@@ -580,3 +580,93 @@
         right: 12px;
     }
 }
+
+.production-chain { padding:18px 0; border-top:1px solid #30414b; }
+.production-chain h4 { margin:0; }
+.production-stage-list { display:grid; gap:6px; margin:12px 0; }
+.production-stage-row { display:grid; grid-template-columns:minmax(0,2fr) minmax(120px,1fr) minmax(120px,1fr) 90px; gap:12px; align-items:center; width:100%; text-align:left; padding:12px; border:1px solid #30414b; border-radius:8px; background:#131c23; color:#dae9f2; cursor:pointer; }
+.production-stage-row.stage-active { border-color:#78ddb3; background:#192d2a; }
+.production-stage-row strong,.production-stage-row small { display:block; }
+.production-stage-row small { color:#8da5b3; font-size:11px; margin-top:4px; }
+.production-stage-row .material-name { min-width:0; }
+.production-stage-row .material-name strong { white-space:normal; overflow-wrap:anywhere; }
+.production-stage-status { font-size:11px; }
+.production-stage-editor { border:1px solid #30414b; border-radius:8px; padding:16px; background:#16232c; }
+.production-stage-shortfall { color:#ffc57d; }
+.production-stage-input { display:grid; grid-template-columns:minmax(0,2fr) auto minmax(100px,1fr); gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid #30414b; font-size:12px; }
+.production-stage-input .text-button { text-align:right; }
+.production-stage-inputs { margin-top:14px; }
+.production-chain-setup-fields { display:flex; align-items:end; gap:12px; margin:10px 0; }
+.production-entry-stage { display:block; color:#8da5b3; margin-top:4px; }
+@media(max-width:900px) {
+ .production-stage-row { grid-template-columns:minmax(0,1fr) auto; }
+ .production-stage-row>.material-name { grid-column:1 / -1; }
+ .production-stage-status { grid-column:1 / -1; }
+ .production-stage-input { grid-template-columns:minmax(0,1fr) auto; }
+ .production-stage-input .text-button { grid-column:1 / -1; text-align:left; }
+ .production-chain-setup-fields { flex-wrap:wrap; }
+}
+
+.production-stage-row { grid-template-columns:minmax(0,1fr) auto; padding:0; gap:8px; }
+.production-stage-main { display:grid; grid-template-columns:minmax(0,2fr) minmax(90px,1fr) minmax(100px,1fr) 90px; gap:12px; align-items:center; width:100%; padding:10px 12px; background:transparent; border:0; color:inherit; text-align:left; cursor:pointer; border-radius:8px; }
+.production-stage-main:disabled { opacity:.7; cursor:default; }
+.production-source-toggle { margin-right:10px; font-size:11px; padding:7px 10px; }
+.production-stage-workbar { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
+.production-stage-workbar label { display:grid; gap:5px; font-size:12px; color:#8da5b3; max-width:200px; flex:1 1 140px; }
+.production-stage-workbar .muted { align-self:center; font-size:11px; }
+.production-stage-metadata,.production-market-settings,.production-shopping-help { margin:10px 0; font-size:12px; }
+.production-market-settings .filter-grid { margin-top:10px; }
+.production-stage-editor .production-purchases { border:0; margin:0; padding:0; }
+.production-stage-editor .production-action-group { padding:8px 0; margin:0; }
+.production-stage-editor .production-action-group h4 { margin:0 0 8px; font-size:11px; color:#8da5b3; }
+.production-stage-editor .production-purchases fieldset { margin:0; }
+.production-input-actions { display:flex; gap:10px; justify-content:end; }
+.stage-purchased { border-style:dashed; }
+@media(max-width:900px) {
+ .production-stage-main { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+ .production-stage-main>.material-name { grid-column:1 / -1; }
+ .production-stage-main .production-stage-status { display:none; }
+ .production-stage-row>.production-stage-main { grid-column:auto; }
+ .production-stage-workbar label { max-width:none; }
+ .production-input-actions { flex-wrap:wrap; justify-content:start; }
+}
+
+.production-purchases.standalone-shopping {
+    border:1px solid #30414b; border-radius:10px; background:#14212a;
+    padding:16px; margin:12px 0;
+}
+.standalone-shopping>h3 { margin:0 0 14px; font-size:15px; }
+.production-editor .standalone-shopping>fieldset {
+    display:grid; grid-template-columns:minmax(180px,240px) minmax(0,1fr); gap:12px 20px; align-items:end;
+}
+.production-shopping-runs { display:grid; gap:6px; color:#adc1ce; font-size:12px; }
+.production-shopping-runs input { width:100%; min-width:0; }
+.standalone-shopping .production-market-settings { margin:0; font-size:12px; }
+.standalone-shopping .production-market-settings[open] { grid-column:1 / -1; }
+.standalone-shopping .production-action-group {
+    grid-column:1 / -1; margin:0; padding:12px; display:grid;
+    grid-template-columns:115px minmax(0,1fr); gap:12px; align-items:center;
+    border:1px solid #30414b; border-radius:8px; background:#121c23;
+}
+.standalone-shopping .production-action-group h4 { margin:0; font-size:12px; }
+.production-page .standalone-shopping .production-actions { padding:0; gap:8px; }
+.standalone-shopping .production-shopping-help { margin:12px 0 0; }
+@media(max-width:650px) {
+    .production-editor .standalone-shopping>fieldset { grid-template-columns:minmax(0,1fr); }
+    .standalone-shopping .production-action-group { grid-template-columns:minmax(0,1fr); gap:8px; }
+}
+
+.production-editor details:not(.decryptor-picker)>summary {
+    display:flex; align-items:center; gap:12px; list-style:none;
+    width:fit-content; max-width:100%; padding:7px 10px;
+    border:1px solid #354b59; border-radius:6px;
+    background:#172731; color:#c9e1ef; cursor:pointer;
+}
+.production-editor details:not(.decryptor-picker)>summary::-webkit-details-marker { display:none; }
+.production-editor details:not(.decryptor-picker)>summary::marker { content:""; }
+.production-editor details:not(.decryptor-picker)>summary::after {
+    content:"Show"; flex:none; font-size:10px; font-weight:600; color:#83b7d2;
+}
+.production-editor details:not(.decryptor-picker)[open]>summary { border-color:#437761; background:#1b332c; margin-bottom:10px; }
+.production-editor details:not(.decryptor-picker)[open]>summary::after { content:"Hide"; color:#78ddb3; }
+.production-editor details:not(.decryptor-picker)>summary:focus-visible { outline:2px solid #78ddb3; outline-offset:3px; }

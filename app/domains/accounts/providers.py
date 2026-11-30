@@ -5,11 +5,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.repository import UnitOfWork
 from app.domains.accounts.limiter import LoginLimiter, RedisLoginLimiter
+from app.domains.accounts.preferences import ProductionDefaultsService
+from app.domains.accounts.preferences_repository import (
+    ProductionDefaultsRepository,
+    SQLProductionDefaultsRepository,
+)
 from app.domains.accounts.repository import AccountRepository, SQLAccountRepository
 from app.domains.accounts.service import AccountService
 
 
 class AccountProvider(Provider):
+    @provide(scope=Scope.REQUEST)
+    def provide_production_defaults_repository(
+        self, session: AsyncSession
+    ) -> ProductionDefaultsRepository:
+        return SQLProductionDefaultsRepository(session)
+
+    production_defaults = provide(ProductionDefaultsService, scope=Scope.REQUEST)
+
     @provide(scope=Scope.REQUEST)
     def provide_repository(self, session: AsyncSession) -> AccountRepository:
         return SQLAccountRepository(session)

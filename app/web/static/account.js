@@ -2,6 +2,8 @@ document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => (
   telegramToken: '',
   telegramChatId: '',
   telegramSaved: false,
+  productionDefaults: {buy_broker_fee:'0',facility_tax:'0',system_cost_index:'0'},
+  productionDefaultsLoaded: false,
   mode: document.body.dataset.mode,
   user: null,
   users: [],
@@ -32,7 +34,7 @@ document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => (
       throw Error('Session expired');
     }
     const data = response.status === 204 ? null : await window.readApiResponse(response);
-    if (!response.ok) throw Error(typeof data?.detail === 'string' ? data.detail : 'Check the username and password (minimum 12 characters for a new password).');
+    if (!response.ok) throw Error(typeof data?.detail === 'string' ? data.detail : path==='/production-defaults'?'Rates must be numbers from 0 to 100, with at most six decimal places.':'Check the username and password (minimum 12 characters for a new password).');
     return data;
   },
   async init() {
@@ -41,6 +43,7 @@ document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => (
       this.user = await this.requestApi('/me');
       if (this.mode === 'admin') await this.loadUsers();
       if (this.mode === 'account') {
+        await this.loadProductionDefaults();
         const r = await fetch('/api/v1/notifications/settings', {
           credentials: 'same-origin'
         });
@@ -53,6 +56,23 @@ document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => (
     } catch (e) {
       this.error = e.message;
     }
+  },
+  async loadProductionDefaults() {
+    try {
+      const data=await this.requestApi('/production-defaults');
+      this.productionDefaults=Object.fromEntries(Object.entries(data).map(([key,value])=>[key,String(Number(value))]));
+      this.productionDefaultsLoaded=true;
+    } catch(error) { this.error=error.message; }
+  },
+  async saveProductionDefaults() {
+    if(this.busy||!this.productionDefaultsLoaded)return;
+    this.busy=true;this.error='';this.message='';
+    try {
+      const data=await this.requestApi('/production-defaults',{method:'PUT',body:JSON.stringify(this.productionDefaults)});
+      this.productionDefaults=Object.fromEntries(Object.entries(data).map(([key,value])=>[key,String(Number(value))]));
+      this.message='Production defaults saved. New productions will use these rates.';
+    } catch(error) {this.error=error.message;}
+    finally {this.busy=false;}
   },
   async saveTelegram() {
     this.error = '';

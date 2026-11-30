@@ -5,7 +5,8 @@ window.createProductionEntries = () => ({
     comment: ''
   },
   editingId: null,
-  resetEntry(kind = 'invention') {
+  resetEntry(kind = null) {
+    kind = kind || (this.stageAllowsInvention ? 'invention' : 'materials');
     this.entry = {
       kind,
       amount: '',
@@ -18,13 +19,16 @@ window.createProductionEntries = () => ({
   async saveEntry() {
     await this.action(async () => {
       const path = '/' + this.selected.id + '/entries' + (this.editingId ? '/' + this.editingId : '');
-      this.replace(await this.requestApi(path, this.editingId ? 'PUT' : 'POST', this.entry));
+      this.replace(await this.requestApi(path, this.editingId ? 'PUT' : 'POST', {
+        ...this.entry, stage_id: this.entry.kind === 'income' ? null : this.selectedStageId || null
+      }));
       const kind = this.entry.kind;
       this.resetEntry(kind);
       this.message = kind === 'income' ? 'Income added to total revenue.' : 'Expense saved.';
     });
   },
   editEntry(item) {
+    this.selectStage(item.stage_id || '');
     this.editingId = item.id;
     this.entry = {
       kind: item.kind,

@@ -3,7 +3,7 @@ window.createProductionPurchases = () => ({
   purchaseText: '',
   purchaseNote: '',
   async prepareExpense(kind) {
-    const units = Number(kind === 'invention' ? this.details.units : this.purchaseRuns);
+    const units = kind === 'invention' ? this.getActionUnits() : this.getActionRuns();
     if (!Number.isInteger(units) || units < 1 || units > 1000000000) {
       this.error = kind === 'invention' ? 'Enter planned finished units in batch details.' : 'Enter manufacturing runs for this batch (1-1,000,000,000).';
       return;
@@ -16,7 +16,7 @@ window.createProductionPurchases = () => ({
     if (!this.error) this.$refs.amount.focus();
   },
   async copyMaterials(kind) {
-    const units = Number(kind === 'invention' ? this.details.units : this.purchaseRuns);
+    const units = kind === 'invention' ? this.getActionUnits() : this.getActionRuns();
     if (!Number.isInteger(units) || units < 1 || units > 1000000000) {
       this.error = kind === 'invention' ? 'Enter planned finished units in batch details.' : 'Enter manufacturing runs for this batch (1-1,000,000,000).';
       return;
@@ -26,6 +26,7 @@ window.createProductionPurchases = () => ({
       this.purchaseNote = '';
       const result = await this.requestApi('/' + this.selected.id + '/purchase-list', 'POST', {
         kind,
+        stage_id: this.selectedStageId || null,
         ...(kind === 'invention' ? {
           units
         } : {
@@ -34,7 +35,10 @@ window.createProductionPurchases = () => ({
         hub_id: this.hub,
         decryptor_id: this.decryptorChoice === 'best' ? 'best' : this.decryptorChoice === 'none' ? null : Number(this.decryptorChoice)
       });
-      if (!result.materials.length) throw Error('No purchase materials are available.');
+      if (!result.materials.length) {
+        this.message = 'No market purchases needed: inputs are supplied by linked stages.';
+        return;
+      }
       const params = new URLSearchParams();
       result.materials.forEach(item => params.append('type_ids', item.type_id));
       const response = await fetch('/api/v1/catalog/names?' + params, {

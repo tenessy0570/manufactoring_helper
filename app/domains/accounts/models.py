@@ -1,7 +1,18 @@
 from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+
+Percentage = Annotated[Decimal, Field(ge=0, le=100, decimal_places=6, allow_inf_nan=False)]
+
+
+class ProductionDefaults(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    buy_broker_fee: Percentage = Decimal(0)
+    facility_tax: Percentage = Decimal(0)
+    system_cost_index: Percentage = Decimal(0)
 
 
 class User(BaseModel):

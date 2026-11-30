@@ -3,10 +3,35 @@ from uuid import UUID
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Request, Response
 
-from app.domains.accounts.models import Credentials, PasswordChange, User, UserCreate, UserUpdate
+from app.domains.accounts.models import (
+    Credentials,
+    PasswordChange,
+    ProductionDefaults,
+    User,
+    UserCreate,
+    UserUpdate,
+)
+from app.domains.accounts.preferences import ProductionDefaultsService
 from app.domains.accounts.service import COOKIE_NAME, AccountService
 
 router = APIRouter(prefix="/api/v1/accounts", tags=["accounts"], route_class=DishkaRoute)
+
+
+@router.get("/production-defaults")
+async def get_production_defaults(
+    request: Request,
+    service: FromDishka[ProductionDefaultsService],
+) -> ProductionDefaults:
+    return await service.get_defaults(request.state.user.id)
+
+
+@router.put("/production-defaults")
+async def save_production_defaults(
+    data: ProductionDefaults,
+    request: Request,
+    service: FromDishka[ProductionDefaultsService],
+) -> ProductionDefaults:
+    return await service.save_defaults(request.state.user.id, data)
 
 
 @router.post("/login")

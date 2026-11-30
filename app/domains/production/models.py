@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, computed_field, model_validator
 
+from app.domains.manufacturing.models import CalculatorQuery
 from app.domains.market.enums import OrderType
 from app.domains.market.models import HubId
 
@@ -29,11 +30,69 @@ class EntryInput(BaseModel):
     kind: Kind
     amount: Money
     comment: str = Field(default="", max_length=2000)
+    stage_id: UUID | None = None
 
 
 class Entry(EntryInput):
     id: UUID
     created_at: datetime
+
+
+class StageSettings(BaseModel):
+    hub_id: HubId = "jita"
+    material_order_type: OrderType = "sell"
+    buy_broker_fee: Decimal = Decimal(0)
+    facility_tax: Decimal = Decimal(0)
+    system_cost_index: Decimal = Decimal(0)
+
+
+class StageMaterial(BaseModel):
+    type_id: PositiveInt
+    name: str
+    quantity_per_run: PositiveInt
+    supplied_by: UUID | None = None
+    buy_instead: bool = False
+
+
+class StageSourceInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source: Literal["buy", "build"]
+
+
+class StageDetails(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    manufacturing_runs: int = Field(ge=1, le=10**9)
+    actual_units: int | None = Field(default=None, ge=0, le=10**9)
+    status: Literal["in_progress", "completed"] = "in_progress"
+    comment: str = Field(default="", max_length=2000)
+
+
+class ProductionStage(StageDetails):
+    id: UUID
+    parent_id: UUID | None = None
+    type_id: PositiveInt
+    name: str
+    units_per_run: PositiveInt
+    required_units: int = Field(ge=1)
+    materials: list[StageMaterial] = Field(default_factory=list)
+    settings: StageSettings = Field(default_factory=StageSettings)
+    estimated_materials: Decimal | None = None
+    estimated_manufacturing: Decimal | None = None
+    estimated_invention: Decimal | None = None
+    requires_invention: bool | None = None
+
+
+class CalculatorProductionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    type_id: PositiveInt
+    settings: CalculatorQuery
+
+
+class StageCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    parent_id: UUID
+    type_id: PositiveInt
+    manufacturing_runs: int = Field(ge=1, le=10**9)
 
 
 class Production(ProductionCreate):
@@ -43,6 +102,9 @@ class Production(ProductionCreate):
     created_at: datetime
     updated_at: datetime
     entries: list[Entry] = Field(default_factory=list)
+    stages: list[ProductionStage] = Field(default_factory=list)
+    chain_warnings: list[str] = Field(default_factory=list)
+    estimate_settings: StageSettings | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -69,6 +131,7 @@ class BatchInput(BaseModel):
     manufacturing_runs: int | None = Field(default=None, ge=1, le=10**9)
     hub_id: HubId = "jita"
     decryptor_id: PositiveInt | Literal["best"] | None = "best"
+    stage_id: UUID | None = None
 
     @model_validator(mode="after")
     def validate_quantity(self) -> "BatchInput":

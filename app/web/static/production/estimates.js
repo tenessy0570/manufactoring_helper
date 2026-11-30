@@ -21,7 +21,7 @@ window.createProductionEstimates = () => ({
     this.inventionOptions = [];
     this.optionsError = '';
     this.optionsLoading = false;
-    if (this.selected && this.entry.kind === 'invention' && Number.isInteger(Number(this.estimateUnits)) && Number(this.estimateUnits) > 0 && Number(this.estimateUnits) <= 1000000000) {
+    if (this.selected && this.stageAllowsInvention && this.entry.kind === 'invention' && Number.isInteger(Number(this.estimateUnits)) && Number(this.estimateUnits) > 0 && Number(this.estimateUnits) <= 1000000000) {
       this.optionsLoading = true;
       this.optionsTimer = setTimeout(() => this.loadDecryptors(), window.eveConfig.searchDebounceMs);
     }
@@ -32,17 +32,18 @@ window.createProductionEstimates = () => ({
   async loadDecryptors() {
     const seq = this.optionsSequence,
       id = this.selected?.id,
-      units = Number(this.estimateUnits),
+      units = this.selectedStage ? this.getActionUnits() : Number(this.estimateUnits),
       hub = this.hub;
     if (!id || this.entry.kind !== 'invention') return;
     try {
       const result = await this.requestApi('/' + id + '/estimate', 'POST', {
         kind: 'invention',
+        stage_id: this.selectedStageId || null,
         units,
         hub_id: hub,
         decryptor_id: 'best'
       });
-      if (seq !== this.optionsSequence || id !== this.selected?.id || units !== Number(this.estimateUnits) || hub !== this.hub || this.entry.kind !== 'invention') return;
+      if (seq !== this.optionsSequence || id !== this.selected?.id || units !== (this.selectedStage ? this.getActionUnits() : Number(this.estimateUnits)) || hub !== this.hub || this.entry.kind !== 'invention') return;
       this.inventionOptions = result.decryptor_options || [];
       const best = this.inventionOptions.find(option => option.is_best);
       this.decryptorChoice = best ? (best.decryptor_id === null ? 'none' : String(best.decryptor_id)) : 'best';
@@ -57,8 +58,9 @@ window.createProductionEstimates = () => ({
     await this.action(async () => {
       const result = await this.requestApi('/' + this.selected.id + '/estimate', 'POST', {
         kind: this.entry.kind,
+        stage_id: this.selectedStageId || null,
         decryptor_id: this.decryptorChoice === 'best' ? 'best' : this.decryptorChoice === 'none' ? null : Number(this.decryptorChoice),
-        ...(this.entry.kind !== 'invention' && this.estimateRuns ? {
+        ...(this.selectedStage ? (this.entry.kind==='invention'?{units:this.getActionUnits()}:{manufacturing_runs:this.getActionRuns()}) : this.entry.kind !== 'invention' && this.estimateRuns ? {
           manufacturing_runs: Number(this.estimateRuns)
         } : {
           units: Number(this.estimateUnits)

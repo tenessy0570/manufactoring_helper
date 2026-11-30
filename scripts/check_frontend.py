@@ -298,6 +298,17 @@ return 'PASS: exclude, persist, restore and 25-item pagination';
                 encoding="utf-8"
             )
             print(evaluate(production_scenarios + "\ncheckProductionWorkflow()"))
+            call(
+                "Emulation.setDeviceMetricsOverride",
+                {"width": 1440, "height": 1100, "deviceScaleFactor": 1, "mobile": False},
+            )
+            evaluate("window.scrollTo(0,0)")
+            time.sleep(0.2)
+            shopping_shot = call("Page.captureScreenshot", {"format": "png"})["result"]["data"]
+            (Path(tempfile.gettempdir()) / "eve-production-shopping.png").write_bytes(
+                base64.b64decode(shopping_shot)
+            )
+            print(evaluate(production_scenarios + "\ncheckProductionChainWorkflow()"))
             for width in (1440, 390):
                 call(
                     "Emulation.setDeviceMetricsOverride",
@@ -472,6 +483,7 @@ return 'PASS: exclude, persist, restore and 25-item pagination';
                 encoding="utf-8"
             )
             evaluate(account_checks + "\nprepareAccountPreview()")
+            print(evaluate(account_checks + "\ncheckProductionDefaultsWorkflow()"))
             for width in (1440, 390):
                 call(
                     "Emulation.setDeviceMetricsOverride",

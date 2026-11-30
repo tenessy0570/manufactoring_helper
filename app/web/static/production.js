@@ -15,7 +15,12 @@ document.addEventListener('alpine:init', () => {
     },
     async init() {
       for (const field of ['selected?.id', 'entry.kind', 'estimateUnits', 'hub']) this.$watch(field, () => this.resetEstimate());
+      this.$watch('stageDetails.manufacturing_runs',()=>{
+        if(this.selectedStage){this.estimateUnits=String(this.getActionUnits());this.resetEstimate();}
+      });
       await this.load();
+      const requested = new URLSearchParams(location.search).get('production');
+      if(requested) await this.open({id: requested});
     },
     formatMoney(value) {
       return value === null || value === undefined ? 'Not recorded' : Number(value).toLocaleString('en-US', {
@@ -95,7 +100,13 @@ document.addEventListener('alpine:init', () => {
     },
     select(item) {
       this.selected = item;
+      this.lastSourceChange = null;
       this.creating = false;
+      const settings=item.estimate_settings||{hub_id:'jita',material_order_type:'sell',buy_broker_fee:0,facility_tax:0,system_cost_index:0};
+      this.hub=settings.hub_id;this.side=settings.material_order_type;
+      this.buyBroker=String(Number(settings.buy_broker_fee));
+      this.facilityTax=String(Number(settings.facility_tax));
+      this.systemIndex=String(Number(settings.system_cost_index));
       this.details = {
         units: item.units ?? '',
         actual_units: item.actual_units ?? '',
@@ -108,6 +119,8 @@ document.addEventListener('alpine:init', () => {
       this.purchaseText = '';
       this.purchaseNote = '';
       this.resetEntry();
+      this.selectedStageId = '';
+      if(item.stages?.length) this.selectStage(item.stages.find(stage => !stage.parent_id).id);
     },
     buildDetailsPayload() {
       return {
@@ -157,5 +170,5 @@ document.addEventListener('alpine:init', () => {
         this.message = 'Production deleted.';
       });
     },
-  }, [window.createProductionBlueprint, window.createProductionEstimates, window.createProductionEntries, window.createProductionPurchases]));
+  }, [window.createProductionBlueprint, window.createProductionEstimates, window.createProductionEntries, window.createProductionPurchases, window.createProductionChain]));
 });

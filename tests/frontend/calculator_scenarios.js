@@ -1,10 +1,12 @@
 async function checkCalculatorWorkflow(){
   const a=Alpine.$data(document.body),original=window.fetch;
+  let importedPlan=null;
   const requests=[],oldStorage=localStorage.getItem('eve-manufacturing.settings.v1.live');
   if(!document.querySelector('[x-model="form.build_materials_if_cheaper"]'))throw Error('Recursive sourcing checkbox missing');
   if(!a.calculator||a.page.items.length)throw Error('Calculator must not load all opportunities on entry');
   window.fetch=async(url,options={})=>{
     requests.push(String(url));
+    if(String(url).includes('/productions/from-calculator')){importedPlan=JSON.parse(options.body);return new Response(JSON.stringify({id:'chain-demo'}),{status:201});}
     if(String(url).includes('/catalog/items'))return new Response(JSON.stringify({items:[{type_id:2048,name:'Damage Control II'},{type_id:31796,name:'Medium Core Defense Field Extender II'}]}));
     if(String(url).includes('/manufacturing/opportunities'))throw Error('Calculator made a bulk request');
     if(String(url).includes('/catalog/names'))return new Response(JSON.stringify({names:{34:'Tritanium'},missing_type_ids:[]}));
@@ -46,6 +48,8 @@ async function checkCalculatorWorkflow(){
     const sourcing=document.querySelector('.calc-sourcing').getBoundingClientRect(),summary=document.querySelector('.calculator-result>.calculator-result>section:first-child').getBoundingClientRect();
     if(Math.abs(sourcing.width-summary.width)>2)throw Error('Sourcing plan does not span result width');
     if(a.flattenSourcingPlan().length!==2||a.flattenSourcingPlan()[1].depth!==1)throw Error('Recursive sourcing tree missing');
+    document.querySelector('.production-import-actions button').click();await new Promise(resolve=>setTimeout(resolve,60));await a.$nextTick();
+    if(a.createdProductionId!=='chain-demo'||Number(importedPlan?.settings?.manufacturing_runs)!==3||importedPlan.type_id!==2048)throw Error('Production plan import missing applied settings');
     if(a.page.items.length!==1||a.page.items[0].type_id!==2048)throw Error('Calculator result not scoped');
     a.blueprint.name='Medium';a.invalidateBlueprint();await a.load();
     if(!a.error||a.page.items[0].type_id!==2048||!a.hasChanges)throw Error('Typing lost applied result or caused broad calculation');

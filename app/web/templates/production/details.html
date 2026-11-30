@@ -63,7 +63,8 @@
           </fieldset>
         </form>
       </details>
-      {% include "production/purchase_list.html" %}
+      {% include "production/chain.html" %}
+      <template x-if="!selected.stages?.length">{% include "production/purchase_list.html" %}</template>
       <div class="shopping-stats production-totals">
         <div class="expense-card"><span>Total expenses</span><strong x-text="formatMoney(selected.totals.cost)+' ISK'"></strong></div>
         <div class="income-card"><span>Received from sales</span><strong x-text="formatMoney(selected.totals.income)+' ISK'"></strong></div>
@@ -103,6 +104,7 @@
                     :class="item.kind+'-tone'"
                     x-text="getEntryLabel(item.kind)"
                   ></span>
+                  <small class="production-entry-stage" x-show="item.stage_id" x-text="getStageName(item.stage_id)"></small>
                 </td>
                 <td
                   :class="item.kind+'-tone'"

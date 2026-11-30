@@ -20,5 +20,8 @@ class ProductionTable(Base):
     comment: Mapped[str]
     status: Mapped[str]
     entries: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    stages: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    chain_warnings: Mapped[list[str]] = mapped_column(JSON, default=list)
+    estimate_settings: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

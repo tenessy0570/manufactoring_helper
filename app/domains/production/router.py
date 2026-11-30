@@ -4,7 +4,10 @@ from uuid import UUID
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Query, Request, Response
 
+from app.domains.manufacturing.models import CalculatorQuery
+from app.domains.production.chain import ProductionChainService
 from app.domains.production.models import (
+    CalculatorProductionInput,
     EntryInput,
     Estimate,
     EstimateInput,
@@ -13,6 +16,9 @@ from app.domains.production.models import (
     ProductionDetails,
     ProductionPurchaseList,
     PurchaseListInput,
+    StageCreate,
+    StageDetails,
+    StageSourceInput,
 )
 from app.domains.production.service import ProductionEstimateService, ProductionService
 
@@ -43,6 +49,69 @@ async def get(
     production_id: UUID, request: Request, service: FromDishka[ProductionService]
 ) -> Production:
     return await service.get(request.state.user.id, production_id)
+
+
+@router.post("/from-calculator", status_code=201)
+async def create_from_calculator(
+    data: CalculatorProductionInput,
+    request: Request,
+    service: FromDishka[ProductionChainService],
+) -> Production:
+    return await service.create_from_calculator(request.state.user.id, data)
+
+
+@router.post("/{production_id}/chain")
+async def initialise_chain(
+    production_id: UUID,
+    data: CalculatorQuery,
+    request: Request,
+    service: FromDishka[ProductionChainService],
+) -> Production:
+    return await service.initialise_chain(request.state.user.id, production_id, data)
+
+
+@router.post("/{production_id}/stages", status_code=201)
+async def add_stage(
+    production_id: UUID,
+    data: StageCreate,
+    request: Request,
+    service: FromDishka[ProductionChainService],
+) -> Production:
+    return await service.add_stage(request.state.user.id, production_id, data)
+
+
+@router.put("/{production_id}/stages/{stage_id}")
+async def update_stage(
+    production_id: UUID,
+    stage_id: UUID,
+    data: StageDetails,
+    request: Request,
+    service: FromDishka[ProductionChainService],
+) -> Production:
+    return await service.update_stage(request.state.user.id, production_id, stage_id, data)
+
+
+@router.delete("/{production_id}/stages/{stage_id}")
+async def delete_stage(
+    production_id: UUID,
+    stage_id: UUID,
+    request: Request,
+    service: FromDishka[ProductionChainService],
+) -> Production:
+    return await service.delete_stage(request.state.user.id, production_id, stage_id)
+
+
+@router.put("/{production_id}/stages/{stage_id}/source")
+async def set_stage_source(
+    production_id: UUID,
+    stage_id: UUID,
+    data: StageSourceInput,
+    request: Request,
+    service: FromDishka[ProductionChainService],
+) -> Production:
+    return await service.set_stage_source(
+        request.state.user.id, production_id, stage_id, data.source
+    )
 
 
 @router.put("/{production_id}")

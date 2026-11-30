@@ -52,8 +52,14 @@ class SQLProductionRepository(ProductionRepository):
     async def save(self, production: Production) -> None:
         await self._session.merge(
             ProductionTable(
-                **production.model_dump(exclude={"entries", "totals"}),
+                **production.model_dump(
+                    exclude={"entries", "stages", "totals", "estimate_settings"}
+                ),
                 entries=[entry.model_dump(mode="json") for entry in production.entries],
+                stages=[stage.model_dump(mode="json") for stage in production.stages],
+                estimate_settings=production.estimate_settings.model_dump(mode="json")
+                if production.estimate_settings is not None
+                else None,
             )
         )
         await self._session.flush()

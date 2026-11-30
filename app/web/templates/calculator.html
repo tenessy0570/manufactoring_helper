@@ -352,6 +352,11 @@
                     <div><h2>Buy or build</h2><p class="muted">Best available choice for each input in this batch.</p></div>
                     <div class="sourcing-savings"><span>Saved vs buying</span><strong x-text="formatMoney(page.batch.sourcing_plan?.savings)+' ISK'"></strong></div>
                   </header>
+                  <div class="production-import-actions" x-show="!demo">
+                    <button type="button" class="button primary" @click="createProductionFromCalculation()" :disabled="creatingProduction||loading||hasChanges" x-show="!createdProductionId" x-text="creatingProduction?'Creating production...':'Create production from this plan'"></button>
+                    <a class="button primary" x-show="createdProductionId" :href="'/production-history?production='+createdProductionId">Open created production</a>
+                    <small class="muted">Saves stages and estimates. No expenses are recorded automatically.</small>
+                  </div>
                   <details class="sourcing-notes">
                     <summary x-text="(page.batch.sourcing_plan?.warnings?.length ? page.batch.sourcing_plan.warnings.length+' data warnings / ' : '')+'Calculation details'"></summary>
                     <p class="muted">Whole runs, excess output, installation and selected taxes are included. Leftovers are not shared between branches. Nested costs are included in their parent; do not add them again.</p>

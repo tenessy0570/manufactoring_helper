@@ -8,7 +8,7 @@
         type="button"
         class="expense-tab"
         :aria-pressed="entry.kind!=='income'"
-        @click="resetEntry('invention')"
+        @click="resetEntry()"
         :disabled="busy"
       >
         − Expense
@@ -25,14 +25,15 @@
   </div>
   <form @submit.prevent="saveEntry()">
     <fieldset :disabled="busy">
+      <p class="muted" x-show="entry.kind!=='income'&&selected.stages?.length" x-text="'Record expense against: '+getStageName(selectedStageId)"></p>
       <div
         class="production-entry-layout"
-        :class="{'income-layout':entry.kind==='income'}"
+        :class="{'income-layout':entry.kind==='income'||(selectedStage&&entry.kind!=='invention')}"
       >
         <div class="production-entry-fields">
           <label x-show="entry.kind!=='income'">
             Expense category<select x-model="entry.kind">
-            <option value="invention">Invention</option>
+            <option value="invention" x-show="stageAllowsInvention||entry.kind==='invention'">Invention</option>
             <option value="materials">Materials</option>
             <option value="manufacturing">Manufacturing</option>
             <option value="income" hidden>Income</option>
@@ -73,10 +74,10 @@
             </button>
           </div>
         </div>
-        <aside x-show="entry.kind!=='income'" class="production-estimate">
-          <h3>Market estimate</h3>
+        <aside x-show="entry.kind!=='income'&&(!selectedStage||entry.kind==='invention')" class="production-estimate">
+          <h3 x-text="selectedStage?'Invention options':'Market estimate'"></h3>
           <div class="filter-grid">
-            <label>
+            <label x-show="!selectedStage">
               Finished units for this expense<input
                 type="number"
                 x-model="estimateUnits"
@@ -85,17 +86,7 @@
                 max="1000000000"
                 step="1"
                 placeholder="Required for estimate"
-              ></label><label>Price hub<select x-model="hub">
-              <option value="jita">Jita</option>
-              <option value="amarr">Amarr</option>
-              <option value="dodixie">Dodixie</option>
-              <option value="rens">Rens</option>
-              <option value="hek">Hek</option>
-              </select></label><label x-show="entry.kind==='materials'">Material prices<select x-model="side">
-              <option value="sell">Sell orders · instant purchase</option>
-              <option value="buy">Buy orders</option>
-              </select></label><label x-show="entry.kind==='materials'&&side==='buy'">Buy broker (%)<input type="number" x-model="buyBroker" min="0" max="100" step="any"></label><label x-show="entry.kind==='manufacturing'">Facility tax (%)<input type="number" x-model="facilityTax" min="0" max="100" step="any"></label><label x-show="entry.kind==='manufacturing'">System cost index (%)<input type="number" x-model="systemIndex" min="0" max="100" step="any">
-              </label>
+              ></label>
               <div class="production-decryptor" x-show="entry.kind==='invention'">
                 <span class="decryptor-caption">Decryptor</span>
                 <p class="muted" x-show="optionsLoading">Loading decryptors...</p>
@@ -191,7 +182,7 @@
             </div>
             <p
               class="muted"
-              x-show="entry.kind!=='invention'&&estimateRuns"
+              x-show="!selectedStage&&entry.kind!=='invention'&&estimateRuns"
               x-text="estimateRuns+' manufacturing runs for this expense'"
             ></p>
             <button
@@ -199,6 +190,7 @@
               class="button secondary"
               :class="entry.kind+'-action'"
               @click="estimate()"
+              x-show="!selectedStage"
               :disabled="busy||(!estimateUnits&&!estimateRuns)||(entry.kind==='invention'&&(optionsLoading||!selectedDecryptor))"
             >
               Fill expense amount

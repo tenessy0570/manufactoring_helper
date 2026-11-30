@@ -1,7 +1,8 @@
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import DateTime, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.orm import Base
@@ -22,3 +23,11 @@ class SessionTable(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ProductionDefaultsTable(Base):
+    __tablename__ = "production_defaults"
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    buy_broker_fee: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    facility_tax: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    system_cost_index: Mapped[Decimal] = mapped_column(Numeric(12, 6))

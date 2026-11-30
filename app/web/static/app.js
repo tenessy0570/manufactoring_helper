@@ -290,6 +290,7 @@ document.addEventListener('alpine:init', () => {
         if (seq !== this.requestSequence) return;
         this.closeItem();
         this.page = result;
+        this.createdProductionId = '';
         this.appliedForm = queryForm;
         this.appliedSettings = querySettings;
         this.appliedBlueprintId = typeId;
@@ -392,6 +393,25 @@ document.addEventListener('alpine:init', () => {
       return Number(this.resultForm.production_lines) || 1;
     },
     sourcingExpanded: {},
+    creatingProduction: false,
+    createdProductionId: '',
+    async createProductionFromCalculation() {
+      if(this.creatingProduction || this.hasChanges || !this.page.batch?.sourcing_plan || this.demo)return;
+      this.creatingProduction = true;this.error = '';
+      try {
+        const settings = Object.fromEntries(this.params(this.appliedForm, this.appliedSettings, 0));
+        delete settings.offset;
+        const response = await fetch('/api/v1/productions/from-calculator', {
+          method:'POST', credentials:'same-origin',
+          headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+          body:JSON.stringify({type_id:this.appliedBlueprintId,settings})
+        });
+        const data = await window.readApiResponse(response);
+        if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Could not create production.');
+        this.createdProductionId = data.id;
+      } catch(error) { this.error = error.message; }
+      finally { this.creatingProduction = false; }
+    },
     flattenSourcingPlan() {
       const result=[];
       const visit=(node,depth,path,parents)=>{

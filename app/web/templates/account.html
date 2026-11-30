@@ -56,6 +56,19 @@
       <div class="account-toolbar"><a class="button secondary" href="/admin" x-show="user?.is_superuser">User administration</a><button type="button" class="button secondary" @click="logout()">Log out</button></div>
     </div>
     <div class="account-settings-grid">
+      <section class="account-settings-card account-production-defaults">
+        <div class="account-card-heading"><span class="account-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M8 16l8-8M8 8h.01M16 16h.01"/></svg></span><div><h2>Production defaults</h2><p class="muted">Starting rates for new productions.</p></div></div>
+        <form class="account-form" @submit.prevent="saveProductionDefaults()">
+          <fieldset :disabled="busy||!productionDefaultsLoaded">
+            <label>Buy broker (%)<input type="number" x-model="productionDefaults.buy_broker_fee" min="0" max="100" step="any" required></label>
+            <label>Facility tax (%)<input type="number" x-model="productionDefaults.facility_tax" min="0" max="100" step="any" required></label>
+            <label>System cost index (%)<input type="number" x-model="productionDefaults.system_cost_index" min="0" max="100" step="any" required></label>
+            <div class="account-form-actions"><button class="button primary" :disabled="busy||!productionDefaultsLoaded">Save production defaults</button></div>
+          </fieldset>
+          <button type="button" class="text-button" x-show="!productionDefaultsLoaded" @click="loadProductionDefaults()">Retry loading defaults</button>
+        </form>
+        <p class="account-security-note">New manual productions use these rates. Imported calculator plans keep their selected rates. Recorded expenses stay unchanged.</p>
+      </section>
       <section class="account-settings-card">
         <div class="account-card-heading"><span class="account-card-icon telegram-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 3L3 10l7 3 3 7 8-17zM10 13l5-5"/></svg></span><div><h2>Telegram notifications</h2><p class="muted">Connect your bot to receive reminders.</p></div></div>
         <p class="account-token-status" :class="telegramSaved?'connected':'not-connected'" x-text="telegramSaved?'Bot connected':'Not configured'"></p>
