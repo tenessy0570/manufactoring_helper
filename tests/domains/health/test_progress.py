@@ -89,3 +89,60 @@ async def test_progress_persists_coverage_and_validates_hub() -> None:
             assert (await client.get("/health/freshness?hub=unknown")).status_code == 422
         await container.close()
     await engine.dispose()
+
+
+async def test_freshness_ignores_retired_records_but_keeps_active_and_market_only_items() -> None:
+    from app.domains.catalog.repository import SQLItemTypeRepository
+    from app.domains.history.repository import SQLHistoryRepository
+    from tests.domains.catalog.test_catalog import item
+    from tests.domains.history.test_history import get_state
+
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    async with AsyncSession(engine) as session:
+        await seed(session)
+        await SQLItemTypeRepository(session).upsert_many(
+            [
+                item(999, is_active=False, category="Ships"),
+            ]
+        )
+        await SQLManufacturingRepository(session, SQLMarketQuoteReader(session)).save(
+            recipe_state(
+                999, synced_at=NOW - timedelta(days=10), expires_at=NOW - timedelta(days=9)
+            )
+        )
+        history = SQLHistoryRepository(session)
+        await history.replace(
+            get_state(type_id=999).model_copy(
+                update={
+                    "synced_at": NOW - timedelta(days=10),
+                    "expires_at": NOW - timedelta(days=9),
+                }
+            ),
+            [],
+        )
+        repository = SQLProgressRepository(session)
+        sources = {
+            entry.source: entry
+            for entry in (await repository.get_freshness_report("jita", NOW)).sources
+        }
+        assert sources["recipes"].fresh == sources["recipes"].cached
+        assert sources["history"].fresh == sources["history"].cached
+        # Type34 has market quotes but is outside the production catalogue.
+        await history.replace(
+            get_state(type_id=34).model_copy(
+                update={
+                    "synced_at": NOW - timedelta(days=10),
+                    "expires_at": NOW - timedelta(days=9),
+                }
+            ),
+            [],
+        )
+        sources = {
+            entry.source: entry
+            for entry in (await repository.get_freshness_report("jita", NOW)).sources
+        }
+        assert sources["history"].status == "partial"
+        assert sources["history"].cached == sources["history"].fresh + 1
+    await engine.dispose()

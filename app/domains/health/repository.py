@@ -13,7 +13,7 @@ from app.domains.invention.tables import InventionRequestTable
 from app.domains.manufacturing.tables import RecipeTable
 from app.domains.market.enums import OrderSide
 from app.domains.market.models import HubId, get_hub
-from app.domains.market.tables import MarketStateTable
+from app.domains.market.tables import MarketPriceTable, MarketStateTable
 
 
 class ProgressRepository(ABC):
@@ -90,6 +90,8 @@ class SQLProgressRepository(ProgressRepository):
 
     async def get_freshness_report(self, hub: HubId, now: datetime) -> FreshnessReport:
         sources = []
+        active_catalog = select(ItemTypeTable.type_id).where(ItemTypeTable.is_active.is_(True))
+        history_scope = active_catalog.union(select(MarketPriceTable.type_id))
         specifications: list[tuple[str, Any, Any, Any, list[Any]]] = [
             (
                 "market",
@@ -103,7 +105,10 @@ class SQLProgressRepository(ProgressRepository):
                 HistoryStateTable,
                 HistoryStateTable.synced_at,
                 HistoryStateTable.synced_at > now - self._refresh_policy.history,
-                [HistoryStateTable.region_id == get_hub(hub).region_id],
+                [
+                    HistoryStateTable.region_id == get_hub(hub).region_id,
+                    HistoryStateTable.type_id.in_(history_scope),
+                ],
             ),
             (
                 "recipes",
@@ -116,7 +121,7 @@ class SQLProgressRepository(ProgressRepository):
                         RecipeTable.recipe["estimated_item_value"].as_string().is_not(None),
                     ),
                 ),
-                [],
+                [RecipeTable.type_id.in_(active_catalog)],
             ),
             (
                 "invention",
