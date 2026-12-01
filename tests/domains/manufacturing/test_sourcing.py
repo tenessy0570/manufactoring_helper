@@ -141,12 +141,14 @@ async def test_calculator_profit_uses_sourcing_only_when_enabled(session: AsyncS
 
 async def test_missing_nested_prices_falls_back_to_component_purchase() -> None:
     planner = make_planner()
-    original = planner._repository.get_quotes.side_effect
+    get_quotes = planner._repository.get_quotes
+    assert isinstance(get_quotes, AsyncMock)
+    original = get_quotes.side_effect
 
     async def missing_raw(hub: str, ids: list[int]) -> dict[int, MarketPrice]:
         return {} if ids == [40] else await original(hub, ids)
 
-    planner._repository.get_quotes.side_effect = missing_raw
+    get_quotes.side_effect = missing_raw
     result = await planner.plan(10, CalculatorQuery())
     assert result is not None
     assert not result.complete
@@ -156,7 +158,9 @@ async def test_missing_nested_prices_falls_back_to_component_purchase() -> None:
 
 async def test_unavailable_invention_cost_does_not_make_build_free() -> None:
     planner = make_planner()
-    planner._catalog.get.return_value = None
+    get_item = planner._catalog.get
+    assert isinstance(get_item, AsyncMock)
+    get_item.return_value = None
     result = await planner.plan(10, CalculatorQuery(include_invention_cost=True))
     assert result is not None
     assert not result.complete
@@ -180,7 +184,9 @@ async def test_missing_comparison_retains_market_costs_with_warning(session: Asy
 
 async def test_uncatalogued_standard_components_can_be_built_with_invention_enabled() -> None:
     planner = make_planner()
-    planner._catalog.get.return_value = None
+    get_item = planner._catalog.get
+    assert isinstance(get_item, AsyncMock)
+    get_item.return_value = None
     lookup = AsyncMock(return_value=1)
     planner._resolve_meta_group = lookup
     result = await planner.plan(10, CalculatorQuery(include_invention_cost=True))
@@ -202,4 +208,5 @@ async def test_calculator_daily_profit_scales_with_production_lines(session: Asy
     assert single.batch is not None
     assert double.batch is not None
     assert double.batch.duration_seconds * 2 == single.batch.duration_seconds
+    assert single.batch.profit_per_day is not None
     assert double.batch.profit_per_day == single.batch.profit_per_day * 2

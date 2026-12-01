@@ -134,13 +134,15 @@ async def test_import_snapshots_do_not_record_expenses_and_preserve_integer_runs
     assert intermediate.manufacturing_runs == 2
     assert intermediate.units_per_run == 5
     assert intermediate.required_units == 8
-    assert (
-        sum(
+    estimated_total = Decimal(0)
+    for stage in row.stages:
+        assert stage.estimated_materials is not None
+        assert stage.estimated_manufacturing is not None
+        assert stage.estimated_invention is not None
+        estimated_total += (
             stage.estimated_materials + stage.estimated_manufacturing + stage.estimated_invention
-            for stage in row.stages
         )
-        == 25
-    )
+    assert estimated_total == 25
     for stage in row.stages:
         for kind in ("materials", "manufacturing", "invention"):
             row = await chain._productions.save_entry(
@@ -241,7 +243,9 @@ async def test_stage_edit_buy_instead_and_restore_build_keep_existing_costs() ->
 
 async def test_missing_calculation_creates_no_partial_history_record() -> None:
     chain = make_chain()
-    chain._calculator.get_calculator_page.return_value = SimpleNamespace(batch=None)
+    get_calculator_page = chain._calculator.get_calculator_page
+    assert isinstance(get_calculator_page, AsyncMock)
+    get_calculator_page.return_value = SimpleNamespace(batch=None)
     user = uuid4()
     with pytest.raises(ProductionError):
         await chain.create_from_calculator(
