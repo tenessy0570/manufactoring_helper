@@ -120,7 +120,12 @@ class MaterialSourcingService:
                 return bought
             runs = (quantity + recipe.units - 1) // recipe.units
             invention_cost = Decimal(0)
-            if query.include_invention_cost:
+            preparation_seconds = Decimal(0)
+            if (
+                query.include_invention_cost
+                or query.include_invention_time
+                or query.include_copying_time
+            ):
                 metadata = await self._catalog.get(material_id)
                 meta_group = metadata.meta_group_id if metadata is not None else None
                 if meta_group is None and self._resolve_meta_group is not None:
@@ -155,6 +160,27 @@ class MaterialSourcingService:
                         warnings.add("Some cached component invention costs are due for refresh.")
                     invention_cost = (
                         request.result.best.expected_cost_per_unit * runs * recipe.units
+                        if query.include_invention_cost
+                        else Decimal(0)
+                    )
+                    plan = request.result.best.plan
+                    if (query.include_invention_time and plan.seconds_per_attempt is None) or (
+                        query.include_copying_time and plan.copying_seconds_per_run is None
+                    ):
+                        complete = False
+                        warnings.add(
+                            "Component preparation time unavailable; using market purchase."
+                        )
+                        return bought
+                    per_attempt = (
+                        (plan.seconds_per_attempt or Decimal(0))
+                        if query.include_invention_time
+                        else Decimal(0)
+                    )
+                    if query.include_copying_time:
+                        per_attempt += plan.copying_seconds_per_run or Decimal(0)
+                    preparation_seconds = (
+                        Decimal(runs) / plan.runs_per_copy / plan.probability * per_attempt
                     )
             children = []
             for ingredient in recipe.materials:
@@ -187,6 +213,10 @@ class MaterialSourcingService:
                 produced_units=runs * recipe.units,
                 job_cost=job_cost,
                 invention_cost=invention_cost,
+                manufacturing_seconds=runs * recipe.seconds
+                + sum((child.manufacturing_seconds for child in children), Decimal(0)),
+                preparation_seconds=preparation_seconds
+                + sum((child.preparation_seconds for child in children), Decimal(0)),
                 children=children,
             )
 

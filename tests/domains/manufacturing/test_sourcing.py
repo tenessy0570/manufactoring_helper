@@ -77,6 +77,7 @@ async def test_recursive_whole_runs_include_installation_and_excess_units() -> N
     assert result.material_cost == 10
     assert result.market_cost == 300
     assert result.savings == 290
+    assert result.materials[0].manufacturing_seconds > 0
 
 
 async def test_expensive_recursive_branch_is_bought_instead() -> None:
@@ -134,6 +135,8 @@ async def test_calculator_profit_uses_sourcing_only_when_enabled(session: AsyncS
     assert changed.batch.sourcing_plan is not None
     assert changed.batch.total_cost == 14
     assert changed.batch.profit == 46
+    assert changed.batch.duration_seconds > normal.batch.duration_seconds
+    assert changed.batch.profit_per_day != normal.batch.profit_per_day
 
 
 async def test_missing_nested_prices_falls_back_to_component_purchase() -> None:
@@ -187,3 +190,16 @@ async def test_uncatalogued_standard_components_can_be_built_with_invention_enab
     assert result.materials[0].source == MaterialSource.BUILD
     assert lookup.await_count == 2
     assert not any("Unknown component" in warning for warning in result.warnings)
+
+
+async def test_calculator_daily_profit_scales_with_production_lines(session: AsyncSession) -> None:
+    repository = await seed(session)
+    service = ManufacturingService(repository, SQLHistoryRepository(session), lambda: NOW)
+    single = await service.get_calculator_page(10, CalculatorQuery(manufacturing_runs=4))
+    double = await service.get_calculator_page(
+        10, CalculatorQuery(manufacturing_runs=4, production_lines=2)
+    )
+    assert single.batch is not None
+    assert double.batch is not None
+    assert double.batch.duration_seconds * 2 == single.batch.duration_seconds
+    assert double.batch.profit_per_day == single.batch.profit_per_day * 2

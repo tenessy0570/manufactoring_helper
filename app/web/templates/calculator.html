@@ -129,9 +129,12 @@
                 >Include cached invention cost
               </label>
               <label class="calc-toggle">
-                <input type="checkbox" x-model="form.build_materials_if_cheaper">
+                <input type="checkbox" x-model="form.build_materials_if_cheaper" @change="if(blueprint.type_id && page.batch) load(false,0)">
                 Build materials when cheaper (recursive)
               </label>
+              <div class="calc-grid"><label>Production lines<input type="number" min="1" max="100" step="1" x-model="form.production_lines"></label><label>Invention slots<input type="number" min="1" max="100" step="1" x-model="form.invention_slots"></label></div>
+              <label class="calc-toggle"><input type="checkbox" x-model="form.include_invention_time">Include invention time</label>
+              <label class="calc-toggle"><input type="checkbox" x-model="form.include_copying_time">Include copying time</label>
               <p class="muted">Base materials; no ME/TE bonuses. Settings save automatically in this browser.</p>
             </section>
             <section class="calc-panel">
@@ -318,7 +321,13 @@
                       x-text="page.batch.margin_pct===null?'Unavailable':formatPercent(page.batch.margin_pct)"
                     ></strong></div>
                   </div>
-                  <p class="muted">Margin = profit / material cost. Sales are estimates, not guaranteed income.</p>
+                  <div class="calc-daily-summary">
+                    <div class="calc-daily-profit" :class="{'is-loss':Number(page.batch.profit_per_day)<0}">
+                      <span>Profit / day</span><strong x-text="page.batch.profit_per_day==null?'Unavailable':formatMoney(page.batch.profit_per_day)+' ISK'"></strong>
+                    </div>
+                    <div class="calc-chain-duration"><span>Production chain time</span><strong x-text="Math.floor(Number(page.batch.duration_seconds||0)/3600)+'h '+Math.ceil(Number(page.batch.duration_seconds||0)%3600/60)+'m'"></strong></div>
+                    <details class="calc-result-help"><summary>Calculation details</summary><p class="muted">Uses selected lines and invention slots, enabled preparation times and built components. Base time, no ME/TE bonuses. Assumes the full batch sells. Margin = profit / material cost; sales are estimates.</p></details>
+                  </div>
                   <p
                     class="calc-warning"
                     x-show="page.batch.covered_units < page.batch.units"
@@ -347,37 +356,9 @@
                   </dl>
                 </section>
                 <p class="calc-warning calc-sourcing-warning" x-show="page.sourcing_warning" x-text="page.sourcing_warning"></p>
-                <section class="calc-panel calc-sourcing" x-show="page.batch.sourcing_plan">
-                  <header class="sourcing-heading">
-                    <div><h2>Buy or build</h2><p class="muted">Best available choice for each input in this batch.</p></div>
-                    <div class="sourcing-savings"><span>Saved vs buying</span><strong x-text="formatMoney(page.batch.sourcing_plan?.savings)+' ISK'"></strong></div>
-                  </header>
-                  <div class="production-import-actions" x-show="!demo">
-                    <button type="button" class="button primary" @click="createProductionFromCalculation()" :disabled="creatingProduction||loading||hasChanges" x-show="!createdProductionId" x-text="creatingProduction?'Creating production...':'Create production from this plan'"></button>
-                    <a class="button primary" x-show="createdProductionId" :href="'/production-history?production='+createdProductionId">Open created production</a>
-                    <small class="muted">Saves stages and estimates. No expenses are recorded automatically.</small>
-                  </div>
-                  <details class="sourcing-notes">
-                    <summary x-text="(page.batch.sourcing_plan?.warnings?.length ? page.batch.sourcing_plan.warnings.length+' data warnings / ' : '')+'Calculation details'"></summary>
-                    <p class="muted">Whole runs, excess output, installation and selected taxes are included. Leftovers are not shared between branches. Nested costs are included in their parent; do not add them again.</p>
-                    <template x-for="warning in page.batch.sourcing_plan?.warnings||[]" :key="warning"><p class="calc-warning" x-text="warning"></p></template>
-                  </details>
-                  <div class="sourcing-columns" aria-hidden="true"><span>Material / component</span><span>Source</span><span>Required</span><span>Batch cost (ISK)</span></div>
-                  <div class="sourcing-list">
-                    <template x-for="node in getVisibleSourcingNodes()" :key="node.path">
-                      <div class="sourcing-row" :class="{'sourcing-child':node.depth>0}">
-                        <div class="sourcing-item" :style="{'--sourcing-depth':Math.min(node.depth,3)}">
-                          <button type="button" class="sourcing-expand" x-show="node.children?.length" @click="sourcingExpanded[node.path]=!sourcingExpanded[node.path]" :aria-expanded="!!sourcingExpanded[node.path]" :aria-label="'Show ingredients for '+materialName(node.type_id)" x-text="sourcingExpanded[node.path]?'-':'+'"></button>
-                          <span class="material-name"><img width="32" height="32" loading="lazy" alt="" :src="'https://images.evetech.net/types/'+node.type_id+'/icon?size=32'"><span x-text="materialName(node.type_id)"></span></span>
-                        </div>
-                        <div class="sourcing-action"><strong class="sourcing-badge" :class="node.source==='build'?'sourcing-build':'sourcing-buy'" x-text="node.source==='build'?'Build':'Buy'"></strong><small x-show="node.source==='build'" x-text="Number(node.manufacturing_runs||0).toLocaleString('en-US')+' runs / '+Number(node.produced_units||0).toLocaleString('en-US')+' units'"></small></div>
-                        <div class="sourcing-quantity"><span class="sourcing-mobile-label">Required: </span><span x-text="node.quantity.toLocaleString('en-US')"></span></div>
-                        <div class="sourcing-cost"><strong x-text="formatMoney(Number(node.cost)+Number(node.broker_fee))"></strong><small x-show="node.source==='build' && node.purchase_cost!=null" x-text="'Buy: '+formatMoney(getSourcingPurchaseCost(node))"></small></div>
-                      </div>
-                    </template>
-                  </div>
-                </section>
-                <section class="calc-panel calc-materials" x-show="!page.batch.sourcing_plan">
+                <template x-for="warning in page.batch.sourcing_plan?.warnings||[]" :key="warning"><p class="calc-warning calc-sourcing-warning" x-text="warning"></p></template>
+                <p class="muted calc-sourcing-warning" x-show="page.batch.sourcing_plan && page.batch.sourcing_plan.materials.every(node=>node.source==='buy')">All inputs use market purchases in this calculation. Recursive production adds no savings or time.</p>
+                <section class="calc-panel calc-materials">
                   <h2>Input materials</h2>
                   <div class="table-wrap">
                     <table class="material-table">

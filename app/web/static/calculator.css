@@ -423,3 +423,19 @@
 }
 
 .production-import-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0; }
+
+.calc-daily-summary { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px 16px; align-items:center; }
+.calc-daily-profit { padding:14px 16px; border:1px solid #376b54; border-radius:9px; background:#18352a; display:grid; gap:5px; }
+.calc-daily-profit>span { color:#b0d7c4; font-size:12px; }
+.calc-daily-profit>strong { color:#78e4b1; font-size:clamp(23px,2.2vw,30px); line-height:1.2; overflow-wrap:anywhere; }
+.calc-daily-profit.is-loss { background:#352025; border-color:#75414b; }
+.calc-daily-profit.is-loss>strong { color:#ff969e; }
+.calc-chain-duration { display:grid; gap:5px; }
+.calc-chain-duration>span { color:#8da5b3; font-size:12px; }
+.calc-chain-duration>strong { font-size:17px; }
+.calc-result-help { grid-column:1 / -1; font-size:11px; }
+.calc-result-help>summary { display:inline-flex; gap:10px; align-items:center; list-style:none; cursor:pointer; padding:5px 8px; border:1px solid #30414b; border-radius:5px; color:#adc1ce; }
+.calc-result-help>summary::-webkit-details-marker { display:none; }
+.calc-result-help>summary::after { content:"Show"; color:#78ddb3; font-size:10px; }
+.calc-result-help[open]>summary::after { content:"Hide"; }
+@media(max-width:550px) { .calc-daily-summary { grid-template-columns:minmax(0,1fr); } .calc-chain-duration { display:flex; justify-content:space-between; align-items:center; } }

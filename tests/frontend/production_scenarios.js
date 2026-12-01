@@ -132,6 +132,7 @@ async function checkProductionChainWorkflow(){
     buttons.find(button=>button.textContent.includes('Component')&&!button.textContent.includes('Final assembly')).click();await a.$nextTick();
     if(a.selectedStageId!=='component'||a.stageDetails.manufacturing_runs!=='3')throw Error('Stage selection did not set quantity');
     if(document.querySelectorAll('input[x-model="purchaseRuns"]').length)throw Error('Duplicate stage runs input');
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const visibleRuns=[...document.querySelectorAll('input[x-model="stageDetails.manufacturing_runs"],input[x-model="estimateUnits"]')].filter(input=>input.getBoundingClientRect().width>0);
     if(visibleRuns.length!==1||document.querySelectorAll('.production-purchases select[x-model="hub"]').length!==1)throw Error('Duplicated controls: runs='+visibleRuns.length+', hubs='+document.querySelectorAll('.production-purchases select[x-model="hub"]').length+', fields='+visibleRuns.map(input=>input.getAttribute('x-model')).join(','));
     if(document.querySelector('.production-stage-editor .invention-action')?.getBoundingClientRect().width>0)throw Error('Invention actions visible for standard component');

@@ -245,7 +245,7 @@ document.addEventListener('alpine:init', () => {
         values.is_rig = false;
       } else if (form.category) values.categories = [form.category];
       if (this.calculator) {
-        const allowed = ['build_materials_if_cheaper', 'manufacturing_runs', 'hub_id', 'material_hub_id', 'material_order_type', 'product_order_type', 'sales_tax', 'buy_broker_fee', 'sell_broker_fee', 'facility_tax', 'system_cost_index', 'include_invention_cost', 'buy_demand_tolerance_pct'];
+        const allowed = ['production_lines','invention_slots','include_invention_time','include_copying_time','build_materials_if_cheaper', 'manufacturing_runs', 'hub_id', 'material_hub_id', 'material_order_type', 'product_order_type', 'sales_tax', 'buy_broker_fee', 'sell_broker_fee', 'facility_tax', 'system_cost_index', 'include_invention_cost', 'buy_demand_tolerance_pct'];
         for (const key of Object.keys(values))
           if (!allowed.includes(key)) delete values[key];
       }

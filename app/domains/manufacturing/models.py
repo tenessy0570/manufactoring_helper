@@ -183,6 +183,8 @@ class SourcingDecision(BaseModel):
     produced_units: int = 0
     job_cost: Decimal = Decimal(0)
     invention_cost: Decimal = Decimal(0)
+    preparation_seconds: Decimal = Decimal(0)
+    manufacturing_seconds: Decimal = Decimal(0)
     children: list["SourcingDecision"] = Field(default_factory=list)
 
 
@@ -197,6 +199,10 @@ class SourcingPlan(BaseModel):
 
 
 class BatchCalculation(BaseModel):
+    duration_seconds: Decimal = Decimal(0)
+    preparation_seconds: Decimal = Decimal(0)
+    manufacturing_seconds: Decimal = Decimal(0)
+    profit_per_day: Decimal | None = None
     sourcing_plan: SourcingPlan | None = None
     runs: int
     units: int

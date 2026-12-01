@@ -98,6 +98,9 @@ class ManufacturingService:
             "include_invention_cost",
             "buy_demand_tolerance_pct",
             "production_lines",
+            "invention_slots",
+            "include_invention_time",
+            "include_copying_time",
             "days",
         }
         calculation_query = ManufacturingQuery(
@@ -212,6 +215,28 @@ class ManufacturingService:
                     )
                     for material in batch.materials
                 ]
+        batch = calculator_page.batch
+        batch.manufacturing_seconds = opportunity.seconds * manufacturing_runs
+        if batch.sourcing_plan is not None:
+            batch.manufacturing_seconds += sum(
+                (node.manufacturing_seconds for node in batch.sourcing_plan.materials), Decimal(0)
+            )
+        batch.duration_seconds = (
+            Decimal(finished_units) * 86400 / opportunity.daily_production_units
+            if opportunity.daily_production_units
+            else opportunity.seconds * manufacturing_runs / calculator_query.production_lines
+        )
+        if batch.sourcing_plan:
+            batch.duration_seconds += sum(
+                (
+                    node.manufacturing_seconds / calculator_query.production_lines
+                    + node.preparation_seconds / calculator_query.invention_slots
+                    for node in batch.sourcing_plan.materials
+                ),
+                Decimal(0),
+            )
+        if batch.profit is not None and batch.duration_seconds > 0:
+            batch.profit_per_day = batch.profit * 86400 / batch.duration_seconds
         return calculator_page
 
     async def get_opportunities(
