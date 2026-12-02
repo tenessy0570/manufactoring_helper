@@ -1,6 +1,16 @@
 document.addEventListener('alpine:init', () => {
   Alpine.data('productionApp', () => window.composePage({
     items: [],
+    statusFilter: 'in_progress',
+    get filteredProductions() {
+      return this.items.filter(item => !this.statusFilter || item.status === this.statusFilter);
+    },
+    get visibleProductions() {
+      return this.filteredProductions.slice(this.offset, this.offset + 50);
+    },
+    get totalBalance() {
+      return this.items.reduce((total,item) => total + Number(item.totals.balance || 0), 0);
+    },
     offset: 0,
     selected: null,
     creating: false,
@@ -69,13 +79,18 @@ document.addEventListener('alpine:init', () => {
         this.busy = false;
       }
     },
+    async fetchProductions() {
+      const rows = [];
+      let page;
+      do {
+        page = await this.requestApi('?' + new URLSearchParams({offset: rows.length, limit: 100}));
+        rows.push(...page);
+      } while (page.length === 100);
+      return rows;
+    },
     async load(offset = 0) {
       await this.action(async () => {
-        const rows = await this.requestApi('?' + new URLSearchParams({
-          offset,
-          limit: 50
-        }));
-        this.items = rows;
+        this.items = await this.fetchProductions();
         this.offset = offset;
       });
     },
@@ -140,11 +155,11 @@ document.addEventListener('alpine:init', () => {
           type_id: this.typeId
         });
         this.select(item);
-        this.items = this.offset === 0 ? [item, ...this.items].slice(0, 50) : [item];
+        this.items = [item, ...this.items];
         this.offset = 0;
         this.message = 'Production created. Add expenses whenever you are ready.';
         try {
-          this.items = await this.requestApi('?offset=0&limit=50');
+          this.items = await this.fetchProductions();
         } catch (_) {
           this.message = 'Production created. Refresh the history list to load the remaining batches.';
         }

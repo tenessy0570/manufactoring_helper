@@ -1,12 +1,14 @@
 <section class="market-panel">
   <div class="production-list-heading">
     <h2>Your productions</h2>
+    <div><span class="muted">All productions balance </span><strong :class="totalBalance<0?'expense-tone':'income-tone'" x-text="formatMoney(totalBalance)+' ISK'"></strong></div>
+    <label>Status<select x-model="statusFilter" @change="offset=0"><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="">All statuses</option></select></label>
     <button class="text-button" @click="load(offset)" :disabled="busy">Refresh</button>
   </div>
   <p
     class="muted production-editor"
-    x-show="!items.length"
-    x-text="busy?'Loading...':'No productions on this page. Create your first batch above.'"
+    x-show="!filteredProductions.length"
+    x-text="busy?'Loading...':'No productions match this status.'"
   ></p>
   <div class="table-wrap">
     <table>
@@ -25,7 +27,7 @@
         </tr>
       </thead>
       <tbody>
-        <template x-for="item in items" :key="item.id">
+        <template x-for="item in visibleProductions" :key="item.id">
           <tr>
             <td>
               <button
@@ -45,7 +47,7 @@
             </td>
             <td x-text="item.units??'—'"></td>
             <td x-text="item.actual_units??'Not set'"></td>
-            <td x-text="item.status==='completed'?'Completed':'In progress'"></td>
+            <td><span class="production-status" :class="item.status==='completed'?'status-completed':'status-in-progress'" x-text="item.status==='completed'?'Completed':'In progress'"></span></td>
             <td class="invention-tone" x-text="formatMoney(item.totals.invention)"></td>
             <td class="materials-tone" x-text="formatMoney(item.totals.materials)"></td>
             <td
@@ -75,7 +77,7 @@
     </button><span class="muted" x-text="'Page '+(offset/50+1)"></span><button
       class="button secondary"
       @click="load(offset+50)"
-      :disabled="busy||items.length<50"
+      :disabled="busy||offset+50>=filteredProductions.length"
     >
       Next
     </button>
