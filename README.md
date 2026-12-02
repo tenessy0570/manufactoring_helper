@@ -83,10 +83,6 @@ prices against trading history. Copy item names directly from the results.
 
 ![Blueprint calculation with market settings, materials and profitability](docs/screenshots/blueprint-calculator.png)
 
-### Invention shopping
-
-![Invention shopping list with decryptor, attempts and blueprint output](docs/screenshots/invention-shopping.png)
-
 ### Production history
 
 ![Sample production batches with planned and actual quantities, expenses and income](docs/screenshots/production-history.png)

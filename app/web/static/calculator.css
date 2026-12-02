@@ -251,7 +251,7 @@
 
 .calculator-result>.calculator-result {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "summary summary" "sourcing sourcing" "materials materials" "output installation"
+    grid-template-areas: "summary summary" "invention-shopping invention-shopping" "sourcing sourcing" "materials materials" "output installation"
 }
 
 .calculator-result>.calculator-result>section:first-child {
@@ -306,7 +306,7 @@
 
     .calculator-result>.calculator-result {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "summary" "sourcing" "materials" "output" "installation"
+        grid-template-areas: "summary" "invention-shopping" "sourcing" "materials" "output" "installation"
     }
 }
 
@@ -439,3 +439,20 @@
 .calc-result-help>summary::after { content:"Show"; color:#78ddb3; font-size:10px; }
 .calc-result-help[open]>summary::after { content:"Hide"; }
 @media(max-width:550px) { .calc-daily-summary { grid-template-columns:minmax(0,1fr); } .calc-chain-duration { display:flex; justify-content:space-between; align-items:center; } }
+
+.calc-invention-shopping { grid-area:invention-shopping; min-width:0; }
+.calc-invention-shopping .shopping-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.calc-invention-shopping .shopping-stats>div { padding:12px; }
+.calc-invention-shopping .table-wrap { min-height:0; }
+
+.calc-invention-shopping>summary { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; list-style:none; font-weight:600; }
+.calc-invention-shopping>summary::-webkit-details-marker { display:none; }
+.calc-invention-shopping>summary::after { content:"Show"; color:#78ddb3; font-size:12px; }
+.calc-invention-shopping[open]>summary::after { content:"Hide"; }
+.calc-invention-shopping[open]>summary { margin-bottom:16px; }
+
+.shopping-metric-icon { float:right; width:24px; height:24px; margin:0 0 8px 8px; }
+.shopping-metric-budget { color:#78ddb3; }
+.shopping-metric-attempts { color:#7ccbf0; }
+.shopping-metric-copies { color:#b6a2ee; }
+.shopping-metric-output { color:#e7bc70; }

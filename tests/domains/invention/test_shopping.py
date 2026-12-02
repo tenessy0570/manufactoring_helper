@@ -83,7 +83,7 @@ async def test_missing_unsupported_stale_and_decryptor_materials() -> None:
     assert result.options[0].materials[1].quantity == result.options[0].attempts
 
 
-async def test_shopping_api_and_page() -> None:
+async def test_shopping_api_and_removed_page() -> None:
     repository = AsyncMock(spec=InventionRepository)
     repository.get_cached_plan.return_value = None
     service = ShoppingService(repository, market())
@@ -94,7 +94,7 @@ async def test_shopping_api_and_page() -> None:
         transport=httpx.ASGITransport(create_app(container, make_settings(), require_login=False)),
         base_url="http://test",
     ) as client:
-        assert (await client.get("/invention-shopping")).status_code == 200
+        assert (await client.get("/invention-shopping")).status_code == 404
         result = await client.get("/api/v1/invention/shopping/10?units=5001")
         assert result.status_code == 200
         assert result.json()["desired_units"] == 5001

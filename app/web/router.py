@@ -38,11 +38,6 @@ async def get_status_page(request: Request, service: FromDishka[HealthService]) 
     )
 
 
-@router.get("/invention-shopping", response_class=HTMLResponse, name="invention_shopping")
-async def get_invention_shopping_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request=request, name="shopping.html")
-
-
 @router.get("/login", response_class=HTMLResponse, name="login_page")
 async def get_login_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(

@@ -240,24 +240,6 @@ return 'PASS: exclude, persist, restore and 25-item pagination';
             path = Path(tempfile.gettempdir()) / "eve-invention-desktop.png"
             path.write_bytes(base64.b64decode(shot))
             print(path)
-            call("Page.navigate", {"url": url + "/invention-shopping"})
-            time.sleep(1)
-            shopping_scenarios = (ROOT / "tests/frontend/shopping_scenarios.js").read_text(
-                encoding="utf-8"
-            )
-            print(evaluate(shopping_scenarios + "\ncheckShoppingWorkflow()"))
-            for width in (1440, 390):
-                call(
-                    "Emulation.setDeviceMetricsOverride",
-                    {"width": width, "height": 1100, "deviceScaleFactor": 1, "mobile": False},
-                )
-                time.sleep(0.2)
-                print(
-                    evaluate(
-                        "if(document.documentElement.scrollWidth>innerWidth+1)"
-                        "throw Error('Shopping overflow'); 'PASS: shopping layout'"
-                    )
-                )
             call("Page.navigate", {"url": url + "/login"})
             time.sleep(1)
             print(
@@ -427,7 +409,6 @@ return 'PASS: exclude, persist, restore and 25-item pagination';
                 "/",
                 "/blueprint-calculator",
                 "/interhub-trading",
-                "/invention-shopping",
                 "/production-history",
                 "/account",
             ):
@@ -446,7 +427,8 @@ return 'PASS: exclude, persist, restore and 25-item pagination';
                     }
                     if(nav.querySelectorAll('[aria-current=page]').length!==1)
                         throw Error('Missing active navigation');
-                    for(const href of ['/','/invention-shopping','/production-history','/account'])
+                    for(const href of [
+                        '/','/blueprint-calculator','/production-history','/account'])
                         if(!nav.querySelector('a[href="'+href+'"] .nav-icon'))
                             throw Error('Missing navigation link or icon');
                     nav.querySelector('.navigation-toggle').click();

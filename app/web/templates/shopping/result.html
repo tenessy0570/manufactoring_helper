@@ -1,116 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Invention shopping - EVE Manufacturing</title>
-    <link rel="stylesheet" href="/static/app.css">
-    <link rel="stylesheet" href="/static/navigation.css">
-    <script defer src="/ui/config.js"></script>
-    <script defer src="/static/api.js"></script>
-    <script defer src="/static/shopping.js"></script>
-    <script defer src="/static/freshness.js"></script>
-    <script defer src="/static/vendor/alpine.min.js"></script>
-  </head>
-  <body x-data="shoppingApp">
-    {% set active_page = "shopping" %}
-    {% include "navigation.html" %}
-    <main class="workspace">
-      <div class="content">
-        <div class="page-heading">
-          <div>
-            <h1>Invention shopping</h1>
-            <p>Plan datacores, decryptors and T1 blueprint-copy runs for your desired T2 output.</p>
-          </div>
-        </div>
-        <section class="market-panel shopping-panel" style="padding:22px">
-          <form @submit.prevent="calculate()">
-            <div class="filter-grid">
-              <div class="blueprint-picker" @click.outside="suggestionsOpen=false">
-                <label for="blueprint-search">T2 blueprint or product name</label><input
-                  id="blueprint-search"
-                  x-ref="blueprintSearch"
-                  type="search"
-                  role="combobox"
-                  aria-autocomplete="list"
-                  aria-controls="blueprint-suggestions"
-                  :aria-expanded="suggestionsOpen && searchText.trim().length>=2"
-                  :aria-activedescendant="suggestionsOpen && activeMatch>=0?'blueprint-option-'+activeMatch:null"
-                  x-model="searchText"
-                  @input="invalidateSearch()"
-                  @input.debounce.300ms="search()"
-                  @focus="suggestionsOpen=true"
-                  @keydown="searchKey($event)"
-                  placeholder="Start typing a T2 blueprint name..."
-                  autocomplete="off"
-                  required
-                >
-                <div
-                  id="blueprint-suggestions"
-                  class="blueprint-suggestions"
-                  role="listbox"
-                  x-show="suggestionsOpen && searchText.trim().length>=2"
-                  x-cloak
-                >
-                  <p class="muted" x-show="searching">Searching...</p>
-                  <p
-                    class="muted"
-                    x-show="!searching&&!matches.length"
-                  >No matching T2 blueprints.</p>
-                  <template x-for="(item,index) in matches" :key="item.type_id">
-                    <div
-                      role="option"
-                      :id="'blueprint-option-'+index"
-                      :aria-selected="index===activeMatch"
-                      :class="{'blueprint-highlight':index===activeMatch}"
-                      @mousedown.prevent
-                      @click="chooseBlueprint(item)"
-                    >
-                      <img
-                        :src="'https://images.evetech.net/types/'+item.type_id+'/icon?size=32'"
-                        alt=""
-                        loading="lazy"
-                        @error="$el.style.visibility='hidden'"
-                      >
-                      <span x-text="item.name+' Blueprint'"></span>
-                    </div>
-                  </template>
-                </div>
-              </div>
-              <label>
-                Price hub<select x-model="hub" @change="result=null">
-                <option value="jita">Jita</option>
-                <option value="amarr">Amarr</option>
-                <option value="dodixie">Dodixie</option>
-                <option value="rens">Rens</option>
-                <option value="hek">Hek</option>
-              </select></label><label>Finished units wanted<input
-                type="number"
-                x-model="units"
-                @input="result=null"
-                required
-                min="1"
-                max="1000000000"
-                step="1"
-              >
-              </label>
-            </div>
-            <p class="muted">Skills II / II / II. Invention supplies only; no manufacturing materials.</p>
-            <button
-              class="button primary"
-              type="submit"
-              :disabled="busy"
-              x-text="busy?'Calculating...':'Calculate shopping list'"
-            ></button>
-          </form>
-          <p
-            class="error-banner"
-            x-show="error"
-            x-text="error"
-            role="alert"
-            x-cloak
-          ></p>
-          <p class="muted" x-show="message" x-text="message" role="status" x-cloak></p>
+{% macro metric_icon(name) -%}
+  <svg class="shopping-metric-icon shopping-metric-{{ name }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    {% if name == 'budget' %}
+      <path d="M4 5h14v4H4a2 2 0 010-4zm0 4H2v11h20V9h-4M22 13h-6v4h6" /><circle cx="18" cy="15" r=".6" />
+    {% elif name == 'attempts' %}
+      <path d="M9 3h6M10 3v6L4 19a1 1 0 001 2h14a1 1 0 001-2L14 9V3M8 14h8" />
+    {% elif name == 'copies' %}
+      <rect x="7" y="6" width="13" height="16" rx="2" /><path d="M16 6V2H3v16h4M10 11h7M10 15h7M10 19h4" />
+    {% else %}
+      <path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7 4.8l9 5" />
+    {% endif %}
+  </svg>
+{%- endmacro %}
           <template x-if="result">
             <section>
               <div x-show="result.status==='not_prepared'">
@@ -150,16 +50,16 @@
                       </div>
                     </div>
                     <div class="shopping-stats">
-                      <div><span>Purchase budget</span><strong
+                      <div>{{ metric_icon('budget') }}<span>Purchase budget</span><strong
                         x-text="Number(selected.estimated_cost).toLocaleString('en-US',{maximumFractionDigits:2}) + ' ISK'"
                       ></strong></div>
-                      <div><span>Invention attempts</span><strong x-text="selected.attempts.toLocaleString('en-US')"></strong><small
+                      <div>{{ metric_icon('attempts') }}<span>Invention attempts</span><strong x-text="selected.attempts.toLocaleString('en-US')"></strong><small
                         x-text="(Number(selected.probability)*100).toFixed(1)+'% chance | '+selected.runs_per_copy+' runs / T2 BPC'"
                       ></small></div>
-                      <div><span>Successful T2 BPCs needed</span><strong x-text="selected.successful_copies.toLocaleString('en-US')"></strong><small
+                      <div>{{ metric_icon('copies') }}<span>Successful T2 BPCs needed</span><strong x-text="selected.successful_copies.toLocaleString('en-US')"></strong><small
                         x-text="selected.manufacturing_runs.toLocaleString('en-US')+' manufacturing runs'"
                       ></small></div>
-                      <div><span>Output capacity</span><strong x-text="selected.output_capacity.toLocaleString('en-US')+' units'"></strong><small x-text="result.desired_units.toLocaleString('en-US')+' requested'"></small></div>
+                      <div>{{ metric_icon('output') }}<span>Output capacity</span><strong x-text="selected.output_capacity.toLocaleString('en-US')+' units'"></strong><small x-text="result.desired_units.toLocaleString('en-US')+' requested'"></small></div>
                     </div>
                     <label x-show="showBuyList">
                       Buy list (BPCs excluded)<textarea
@@ -261,8 +161,3 @@
               </div>
             </section>
           </template>
-        </section>
-      </div>
-    </main>
-  </body>
-</html>

@@ -151,7 +151,6 @@ async def test_whole_site_gate_roles_csrf_and_cookie(service: AccountService) ->
             "/",
             "/blueprint-calculator",
             "/interhub-trading",
-            "/invention-shopping",
             "/account",
             "/admin",
             "/docs",

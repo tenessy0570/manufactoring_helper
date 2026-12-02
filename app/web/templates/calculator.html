@@ -18,6 +18,7 @@
     <script defer src="/static/manufacturing/settings.js"></script>
     <script defer src="/static/manufacturing/blueprint.js"></script>
     <script defer src="/static/app.js"></script>
+    <script defer src="/static/shopping.js"></script>
     <script defer src="/static/freshness.js"></script>
     <script defer src="/static/vendor/alpine.min.js"></script>
   </head>
@@ -335,6 +336,17 @@
                     Buy orders in your price range cover <span x-text="page.batch.covered_units.toLocaleString('en-US')"></span> of <span x-text="page.batch.units.toLocaleString('en-US')"></span> units. Full-batch revenue and profit are unavailable.
                   </p>
                 </section>
+                <template x-if="page.batch && page.items[0].meta_group_id===2">
+                  <details open class="calc-panel calc-invention-shopping" x-data="shoppingApp" x-effect="syncCalculatorBatch(page.batch,page.items[0].type_id,(appliedForm?.material_hub_id||appliedForm?.hub_id||'jita'))">
+                    <summary>Invention shopping</summary>
+                    <p class="muted">Skills II / II / II. Best-value decryptor for the requested finished units. This shopping budget is separate from the profitability estimate above.</p>
+                    <p class="muted" x-show="busy">Calculating invention supplies...</p>
+                    <p class="error-banner" x-show="error" x-text="error"></p>
+                    <button class="text-button" type="button" x-show="error" @click="calculate()">Retry invention shopping</button>
+                    <p class="muted" x-show="message" x-text="message"></p>
+                    {% include "shopping/result.html" %}
+                  </details>
+                </template>
                 <section class="calc-panel calc-output">
                   <h2>Manufacturing output</h2>
                   <dl class="calc-breakdown">
