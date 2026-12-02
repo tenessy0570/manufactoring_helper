@@ -83,6 +83,13 @@ prices against trading history. Copy item names directly from the results.
 
 ![Blueprint calculation with market settings, materials and profitability](docs/screenshots/blueprint-calculator.png)
 
+<details>
+<summary>Invention supplies for the calculated batch</summary>
+
+![Integrated invention shopping with budget, attempts, T1 BPC runs and supplies](docs/screenshots/blueprint-invention.png)
+
+</details>
+
 ### Production history
 
 ![Sample production batches with planned and actual quantities, expenses and income](docs/screenshots/production-history.png)
