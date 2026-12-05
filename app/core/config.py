@@ -55,6 +55,15 @@ class Settings(BaseSettings):
     telegram_key_file: str = ".local/telegram-encryption.key"
     telegram_encryption_key: SecretStr = SecretStr("")
 
+    zkill_base_url: str = "https://zkillboard.com"
+    local_supply_concurrency: int = Field(default=3, ge=1, le=10)
+    local_supply_system_limit: int = Field(default=20, ge=1, le=100)
+    local_supply_kill_limit: int = Field(default=100, ge=1, le=200)
+    local_supply_item_limit: int = Field(default=10, ge=1, le=25)
+    fw_cargo_source_levels: int = Field(default=20, ge=1, le=100)
+    fw_cargo_solver_seconds: float = Field(default=5, ge=0.1, le=30)
+    local_supply_market_pages: int = Field(default=3, ge=1, le=10)
+
     trading_max_concurrency: int = Field(default=5, ge=1, le=50)
 
     memory_cache_max_items: int = 10_000

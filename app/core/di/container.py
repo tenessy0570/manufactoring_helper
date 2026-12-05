@@ -8,6 +8,8 @@ from app.domains.exclusions.providers import ExclusionProvider
 from app.domains.health.providers import HealthProvider
 from app.domains.history.providers import HistoryProvider
 from app.domains.invention.providers import InventionProvider
+
+# from app.domains.local_supply.providers import LocalSupplyProvider
 from app.domains.manufacturing.providers import ManufacturingProvider
 from app.domains.market.providers import MarketProvider
 from app.domains.notifications.providers import NotificationProvider
@@ -31,6 +33,7 @@ def create_container(settings: Settings, *extra_providers: Provider) -> AsyncCon
         NotificationProvider(),
         ProductionProvider(),
         TradingProvider(),
+        # LocalSupplyProvider(),  # FW supply prototype disabled pending redesign.
         ExclusionProvider(),
         *extra_providers,
         context={Settings: settings},

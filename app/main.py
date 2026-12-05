@@ -15,6 +15,9 @@ from app.domains.exclusions.router import router as exclusions_router
 from app.domains.health.router import router as health_router
 from app.domains.history.router import router as history_router
 from app.domains.invention.router import router as invention_router
+
+# FW supply prototype disabled pending redesign.
+# from app.domains.local_supply.router import router as local_supply_router
 from app.domains.manufacturing.router import router as manufacturing_router
 from app.domains.market.router import router as market_router
 from app.domains.notifications.router import router as notification_router
@@ -49,6 +52,7 @@ def create_app(
     app.include_router(profile_router)
     app.include_router(production_router)
     app.include_router(trading_router)
+    # app.include_router(local_supply_router)
     app.include_router(exclusions_router)
     app.include_router(web_router)
     app.mount("/static", StaticFiles(directory=str(WEB_ROOT / "static")), name="static")

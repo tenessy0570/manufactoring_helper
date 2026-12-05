@@ -339,6 +339,25 @@ return 'PASS: exclude, persist, restore and 25-item pagination';
             evaluate("""localStorage.setItem('eve.interhub.settings.v1',JSON.stringify({
                 source_hub:'jita',destination_hub:'amarr',sales_tax:'3'}));
                 localStorage.removeItem('eve.interhub.settings.v2');""")
+            # FW supply browser scenarios retained, disabled pending redesign.
+            # call("Page.navigate", {"url": url + "/local-supply"})
+            # time.sleep(1)
+            # local_scenarios = (ROOT / "tests/frontend/local_supply_scenarios.js").read_text(
+            #     encoding="utf-8"
+            # )
+            # print(evaluate(local_scenarios + "\ncheckLocalSupply()"))
+            # for width in (1440, 390):
+            #     call(
+            #         "Emulation.setDeviceMetricsOverride",
+            #         {"width": width, "height": 1100, "deviceScaleFactor": 1, "mobile": False},
+            #     )
+            #     time.sleep(0.2)
+            #     print(
+            #         evaluate(
+            #             "if(document.documentElement.scrollWidth>innerWidth+1)"
+            #             "throw Error('Local supply overflow');'PASS: local supply layout'"
+            #         )
+            #     )
             call("Page.navigate", {"url": url + "/interhub-trading"})
             time.sleep(1)
             trading_scenarios = (ROOT / "tests/frontend/trading_scenarios.js").read_text(

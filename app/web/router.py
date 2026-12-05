@@ -91,3 +91,9 @@ async def get_browser_config_script(request: Request) -> Response:
 @router.get("/notifications", response_class=HTMLResponse)
 async def get_notifications_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request=request, name="notifications.html")
+
+
+# FW supply prototype disabled pending redesign.
+# @router.get("/local-supply", response_class=HTMLResponse, name="local_supply")
+# async def get_local_supply_page(request: Request) -> HTMLResponse:
+#     return templates.TemplateResponse(request=request, name="local_supply.html")
