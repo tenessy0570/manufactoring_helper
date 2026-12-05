@@ -313,6 +313,21 @@ async def test_repository_all_market_items_metadata_and_snapshots() -> None:
         )
         assert [value.source.type_id for value in values] == [42]
         assert values[0].name is None
+
+        from app.domains.trading.models import TradeCandidates
+
+        class LegacyRepository(SQLTradingRepository):
+            async def get_candidate_inputs(self, query: TradingQuery) -> TradeCandidates:
+                return await TradingRepository.get_candidate_inputs(self, query)
+
+        for purchase in ("buy", "sell"):
+            for sale in ("buy", "sell"):
+                query = TradingQuery(purchase_side=purchase, sale_side=sale)
+                before = await TradingService(
+                    LegacyRepository(session), clock=lambda: NOW
+                ).get_opportunities(query)
+                after = await TradingService(repo, clock=lambda: NOW).get_opportunities(query)
+                assert after.model_dump() == before.model_dump()
         await repo.save_metadata(
             TradeMetadata(
                 type_id=42,
@@ -667,3 +682,49 @@ def test_sell_depth_actual_budget_profitability_and_range() -> None:
     assert stopped is not None
     assert stopped.quantity == 2
     assert stopped.batch_profit == 54
+
+
+async def test_routes_overlap_each_other_and_database_without_shared_session_concurrency() -> None:
+    import asyncio
+    from datetime import datetime
+
+    from app.domains.trading.models import TradeRoute, TradeTurnover
+    from app.domains.trading.routes import TradingRoutes
+
+    repository = FakeTradingRepository()
+    reverse = repository.values[0].model_copy(deep=True)
+    reverse.destination.hub_id = "rens"
+    repository.values.append(reverse)
+    routes_started = asyncio.Event()
+    database_started = asyncio.Event()
+    count = 0
+    original_turnover = repository.get_turnover
+
+    async def get_turnover(
+        query: TradingQuery, type_ids: list[int], now: datetime
+    ) -> dict[tuple[int, int], TradeTurnover]:
+        database_started.set()
+        await routes_started.wait()
+        return await original_turnover(query, type_ids, now)
+
+    async def get_route(*args: Any) -> TradeRoute:
+        nonlocal count
+        count += 1
+        if count == 2:
+            routes_started.set()
+        await database_started.wait()
+        return TradeRoute(jumps=10, highsec=True)
+
+    from unittest.mock import patch
+
+    routes = AsyncMock(spec=TradingRoutes)
+    routes.get_cached_route.side_effect = get_route
+    with patch.object(repository, "get_turnover", side_effect=get_turnover):
+        page = await asyncio.wait_for(
+            TradingService(repository, routes=routes, clock=lambda: NOW).get_opportunities(
+                TradingQuery()
+            ),
+            timeout=2,
+        )
+    assert count == 2
+    assert page.scanned == 2

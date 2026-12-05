@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -9,7 +10,8 @@ from app.domains.catalog.names import ItemNameService, ItemNamesUnavailableError
 from app.domains.market.models import get_hub
 from app.domains.trading.calculation import calculate_trade
 from app.domains.trading.gateway import TradingGateway
-from app.domains.trading.models import TradeMetadata, TradingPage, TradingQuery
+from app.domains.trading.limiter import TradingCalculationLimiter
+from app.domains.trading.models import TradeMetadata, TradeTurnover, TradingPage, TradingQuery
 from app.domains.trading.repository import TradingRepository
 from app.domains.trading.routes import TradingRoutes
 
@@ -22,19 +24,23 @@ class TradingService:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         routes: TradingRoutes | None = None,
         refresh_policy: RefreshPolicy = DEFAULT_REFRESH,
+        limiter: TradingCalculationLimiter | None = None,
     ) -> None:
+        self._limiter = limiter
         self._routes = routes
         self._refresh_policy = refresh_policy
         self._repository, self._names, self._clock = repository, names, clock
 
     async def get_opportunities(self, query: TradingQuery) -> TradingPage:
+        if self._limiter is not None:
+            return await self._limiter.run(lambda: self._calculate_opportunities(query))
+        return await self._calculate_opportunities(query)
+
+    async def _calculate_opportunities(self, query: TradingQuery) -> TradingPage:
         now = self._clock()
         turnover_minimum = query.min_daily_isk_volume if query.filter_daily_turnover else None
-        inputs = await self._repository.get_trade_inputs(query)
-        missing_metadata = len(
-            {value.source.type_id for value in inputs if value.metadata_expires_at is None}
-        )
-        missing_volume = len({value.source.type_id for value in inputs if value.volume_m3 is None})
+        candidates = await self._repository.get_candidate_inputs(query)
+        inputs = candidates.items
         items = []
         for value in inputs:
             if query.search and (
@@ -44,17 +50,28 @@ class TradingService:
             result = calculate_trade(value, query, now, self._refresh_policy)
             if result is not None:
                 items.append(result)
-        turnover = await self._repository.get_turnover(
-            query, sorted({item.type_id for item in items}), now
-        )
-        route_data = {}
-        if self._routes is not None:
-            for source_hub, destination_hub in sorted(
-                {(item.source_hub, item.destination_hub) for item in items}
-            ):
-                route_data[source_hub, destination_hub] = await self._routes.get_cached_route(
-                    source_hub, destination_hub, query.route_mode
-                )
+
+        # One task owns the request's SQL session; Redis route reads are independent.
+        async def load_database_inputs() -> tuple[
+            dict[tuple[int, int], TradeTurnover], tuple[datetime | None, datetime | None]
+        ]:
+            turnover = await self._repository.get_turnover(
+                query, sorted({item.type_id for item in items}), now
+            )
+            snapshots = await self._repository.get_snapshot_times(query)
+            return turnover, snapshots
+
+        route_pairs = sorted({(item.source_hub, item.destination_hub) for item in items})
+        async with asyncio.TaskGroup() as tasks:
+            database_task = tasks.create_task(load_database_inputs())
+            route_tasks = {}
+            if self._routes is not None:
+                for source_hub, destination_hub in route_pairs:
+                    route_tasks[source_hub, destination_hub] = tasks.create_task(
+                        self._routes.get_cached_route(source_hub, destination_hub, query.route_mode)
+                    )
+        turnover, (source, destination) = database_task.result()
+        route_data = {pair: task.result() for pair, task in route_tasks.items()}
         missing_routes = set()
         filtered = []
         missing_history = set()
@@ -129,7 +146,6 @@ class TradingService:
                     item.name = resolved.names.get(item.type_id, item.name)
             except ItemNamesUnavailableError:
                 pass
-        source, destination = await self._repository.get_snapshot_times(query)
         return TradingPage(
             source_hub=query.source_hub,
             destination_hub=query.destination_hub,
@@ -137,9 +153,9 @@ class TradingService:
             total=total,
             limit=query.limit,
             offset=query.offset,
-            scanned=len(inputs),
-            missing_metadata=missing_metadata,
-            missing_volume=missing_volume,
+            scanned=candidates.scanned,
+            missing_metadata=candidates.missing_metadata,
+            missing_volume=candidates.missing_volume,
             missing_history=len(missing_history),
             missing_routes=len(missing_routes),
             source_updated_at=source,

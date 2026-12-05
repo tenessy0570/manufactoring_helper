@@ -113,6 +113,8 @@ prices against trading history. Copy item names directly from the results.
 
 ![Telegram reminder form with pending and sent sample notifications](docs/screenshots/telegram-notifications.png)
 
+API process count is configured with `API_WORKERS` in `.env` (default: `2`).
+
 ## Telegram reminders
 
 In **My account**, save your personal bot token and numeric Telegram user ID. Open the bot in

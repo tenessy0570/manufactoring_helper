@@ -83,6 +83,13 @@ class TradeInput(BaseModel):
     metadata_expires_at: datetime | None = None
 
 
+class TradeCandidates(BaseModel):
+    items: list[TradeInput]
+    scanned: int
+    missing_metadata: int
+    missing_volume: int
+
+
 class TradeOpportunity(BaseModel):
     source_hub: HubId
     destination_hub: HubId

@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     telegram_key_file: str = ".local/telegram-encryption.key"
     telegram_encryption_key: SecretStr = SecretStr("")
 
+    trading_max_concurrency: int = Field(default=5, ge=1, le=50)
+
     memory_cache_max_items: int = 10_000
     memory_cache_ttl_seconds: int = 60
 
