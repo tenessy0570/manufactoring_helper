@@ -68,7 +68,8 @@ only; no personal account data is included.
 ### Opportunities
 
 Compare manufacturing candidates, demand, margins, production time, daily volume share and
-prices against trading history. Copy item names directly from the results.
+prices against trading history. Adjust daily profit to your play schedule and compare it with
+continuous production. Copy item names directly from the results.
 
 ![Manufacturing opportunities with sample results](docs/screenshots/opportunities-results.png)
 
