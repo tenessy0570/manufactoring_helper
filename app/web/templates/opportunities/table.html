@@ -123,8 +123,7 @@
           x-show="isColumnVisible('daily')"
           class="number positive"
           :class="Number(item.rank_profit_per_day) < 0 && 'negative'"
-          x-text="formatMoney(item.rank_profit_per_day)"
-        ></td>
+        ><strong x-text="formatMoney(item.rank_profit_per_day)"></strong><small class="muted" x-show="item.schedule_efficiency_pct!=null" x-text="item.schedule_efficiency_pct==null?'':formatPercent(item.schedule_efficiency_pct)+' schedule efficiency'"></small><small class="muted" x-show="item.schedule_efficiency_pct!=null" x-text="'Continuous: '+formatMoney(item.continuous_profit_per_day)"></small></td>
         <td x-show="isColumnVisible('volumeShare')">
           <strong
             :style="{color:getDailyVolumeShareColor(item.daily_volume_share_pct)}"

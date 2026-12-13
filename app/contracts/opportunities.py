@@ -3,8 +3,9 @@
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.core.availability import parse_availability
 from app.domains.market.enums import OrderType
 from app.domains.market.models import HubId
 
@@ -69,6 +70,16 @@ class OpportunitySettings(LiquidityFilters):
         return value
 
     buy_demand_tolerance_pct: Decimal = Field(default=Decimal(5), ge=0, le=100, allow_inf_nan=False)
+    account_restart_downtime: bool = False
+    availability_windows: str = Field(default="09:00-23:00", max_length=200)
+    restart_delay_minutes: int = Field(default=0, ge=0, le=1440)
+
+    @field_validator("availability_windows")
+    @classmethod
+    def validate_availability(cls, value: str) -> str:
+        parse_availability(value)
+        return value
+
     include_copying_time: bool = False
     include_invention_time: bool = False
     invention_slots: int = Field(default=1, ge=1, le=1000)

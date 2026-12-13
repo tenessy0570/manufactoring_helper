@@ -1,17 +1,20 @@
 from decimal import Decimal
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.catalog.repository import SQLItemTypeRepository
 from app.domains.history.repository import SQLHistoryRepository
+from app.domains.invention.repository import InventionRepository
 from app.domains.manufacturing.calculation import calculate
 from app.domains.manufacturing.demand import estimate_buy_demand
 from app.domains.manufacturing.models import ManufacturingQuery
 from app.domains.manufacturing.service import ManufacturingService
 from app.domains.manufacturing.timing import calculate_timing
-from tests.domains.catalog.test_catalog import NOW
+from tests.domains.catalog.test_catalog import NOW, item
 from tests.domains.history.test_history import day, get_state
-from tests.domains.invention.test_invention import get_plan
+from tests.domains.invention.test_invention import get_plan, request
 from tests.domains.manufacturing.test_manufacturing import calculation_input, seed
 from tests.domains.manufacturing.test_manufacturing import session as session
 
@@ -88,3 +91,61 @@ async def test_optional_daily_volume_share_limit_keeps_boundary_and_excludes_unk
     )
     assert hidden.total == 0
     assert ManufacturingQuery().max_daily_volume_share_pct is None
+
+
+@pytest.mark.parametrize("lines", [1, 10])
+async def test_restart_schedule_reduces_daily_profit_and_capacity(
+    session: AsyncSession, lines: int
+) -> None:
+    repository = await seed(session)
+    await SQLItemTypeRepository(session).upsert_many([item(10, meta_group_id=1)])
+    service = ManufacturingService(repository, SQLHistoryRepository(session), lambda: NOW)
+    query = ManufacturingQuery(type_ids=[10], production_lines=lines)
+    continuous = (await service.get_opportunities(query)).items[0]
+    scheduled = (
+        await service.get_opportunities(
+            query.model_copy(
+                update={
+                    "account_restart_downtime": True,
+                    "availability_windows": "09:00-21:00",
+                }
+            )
+        )
+    ).items[0]
+    assert continuous.schedule_efficiency_pct is None
+    assert scheduled.schedule_efficiency_pct == 50
+    assert scheduled.continuous_profit_per_day == continuous.rank_profit_per_day
+    assert continuous.rank_profit_per_day is not None
+    assert scheduled.rank_profit_per_day == continuous.rank_profit_per_day / 2
+    assert continuous.daily_production_units is not None
+    assert scheduled.daily_production_units == continuous.daily_production_units / 2
+    assert scheduled.daily_volume_share_pct is not None
+    assert continuous.daily_volume_share_pct is not None
+    assert scheduled.daily_volume_share_pct == continuous.daily_volume_share_pct / 2
+
+
+@pytest.mark.parametrize("lines", [1, 10])
+async def test_t2_schedule_uses_all_copy_runs_per_line(session: AsyncSession, lines: int) -> None:
+    repository = await seed(session)
+    invention = AsyncMock(spec=InventionRepository)
+    cached = request()
+    invention.get_requests.return_value = {cached.key: cached}
+    service = ManufacturingService(
+        repository, SQLHistoryRepository(session), lambda: NOW, invention=invention
+    )
+    result = await service.get_opportunities(
+        ManufacturingQuery(
+            type_ids=[10],
+            production_lines=lines,
+            account_restart_downtime=True,
+            availability_windows="09:00-23:00",
+        )
+    )
+    # Ten one-hour runs per BPC: two ten-hour jobs in every 24-hour cycle.
+    candidate = result.items[0]
+    assert candidate.bpc_manufacturing_runs == 10
+    assert candidate.schedule_efficiency_pct is not None
+    assert abs(candidate.schedule_efficiency_pct - Decimal(2000) / 24) < Decimal(".00001")
+    assert candidate.continuous_profit_per_day is not None
+    assert candidate.rank_profit_per_day is not None
+    assert candidate.rank_profit_per_day < candidate.continuous_profit_per_day

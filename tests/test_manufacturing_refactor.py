@@ -69,6 +69,8 @@ async def test_all_opportunity_fields_match_pre_refactor_responses() -> None:
                                 "bpc_manufacturing_runs",
                                 "price_change_pct",
                                 "historical_median_price",
+                                "continuous_profit_per_day",
+                                "schedule_efficiency_pct",
                             }
                         }
                     },

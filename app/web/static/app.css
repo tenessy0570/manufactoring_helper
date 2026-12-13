@@ -2586,3 +2586,16 @@ td {
 .status-in-progress { color:#8dccf0; background:#193342; border:1px solid #325c73; }
 .production-list-heading { flex-wrap:wrap; gap:12px; }
 .production-list-heading label { display:flex; align-items:center; gap:8px; }
+
+/* Personal production availability */
+.restart-settings { grid-column:1/-1; padding:14px; border:1px solid #34414b; border-radius:10px; background:#111c23; }
+.restart-settings.schedule-enabled { border-color:#497e6c; background:#142620; }
+.restart-settings .schedule-toggle { display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600; }
+.restart-settings .schedule-toggle small { display:block; margin-top:3px; font-weight:400; }
+.restart-settings input[type=checkbox] { width:16px; height:16px; padding:0; margin:0; flex:0 0 16px; accent-color:#77deb0; }
+.restart-settings .schedule-fields { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; margin-top:14px; }
+.restart-settings .schedule-fields label { min-width:0; }
+.restart-settings .schedule-fields small { display:block; margin-top:5px; }
+.restart-settings .schedule-help { margin:10px 0 0; font-size:12px; }
+.number small { display:block; }
+@media(max-width:600px) { .restart-settings .schedule-fields { grid-template-columns:1fr; } }

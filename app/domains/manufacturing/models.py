@@ -105,6 +105,8 @@ class Opportunity(ProfitCalculation):
     production_limit_units: int | None
     profit_at_current_buy_price: Decimal | None
     demand_limited_profit_per_day: Decimal | None
+    continuous_profit_per_day: Decimal | None = None
+    schedule_efficiency_pct: Decimal | None = None
     rank_profit_per_day: Decimal
     buy_demand_volume: int | None = None
     buy_demand_min_price: Decimal | None = None

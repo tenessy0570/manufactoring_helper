@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
+from app.core.availability import calculate_schedule_efficiency
 from app.core.config import DEFAULT_REFRESH, RefreshPolicy
 from app.core.freshness import get_refresh_deadline
 from app.domains.manufacturing.calculation import calculate
@@ -160,6 +161,35 @@ def evaluate_opportunities(
             cached = invention_results.get(invention_settings[candidate.type_id].key)
             if cached is not None and cached.result is not None and cached.result.best is not None:
                 bpc_plan = cached.result.best.plan
+        continuous_daily_profit = rank_daily_profit
+        schedule_efficiency = None
+        daily_units = timing.daily_production_units
+        if query.account_restart_downtime:
+            batch_runs = (
+                bpc_plan.runs_per_copy
+                if bpc_plan is not None
+                else (1 if candidate.meta_group_id != 2 else None)
+            )
+            if batch_runs is not None:
+                effective_batch_seconds = (
+                    Decimal(calculated.units * batch_runs)
+                    * 86400
+                    * query.production_lines
+                    / daily_units
+                )
+                schedule_efficiency = calculate_schedule_efficiency(
+                    effective_batch_seconds, query.availability_windows, query.restart_delay_minutes
+                )
+                if demand is not None and duration is not None and duration > 0:
+                    rank_daily_profit = min(
+                        rank_daily_profit, demand.profit * 86400 * schedule_efficiency / duration
+                    )
+                    limited_daily_profit = rank_daily_profit
+                else:
+                    rank_daily_profit *= schedule_efficiency
+                daily_units *= schedule_efficiency
+                if duration is not None and schedule_efficiency > 0:
+                    duration /= schedule_efficiency
         median_price = inputs.median_prices.get(candidate.type_id)
         opportunity = Opportunity(
             historical_median_price=median_price,
@@ -171,9 +201,13 @@ def evaluate_opportunities(
             else None,
             bpc_manufacturing_runs=bpc_plan.runs_per_copy if bpc_plan is not None else None,
             demand_duration_seconds=duration,
-            daily_production_units=timing.daily_production_units,
+            continuous_profit_per_day=continuous_daily_profit,
+            schedule_efficiency_pct=schedule_efficiency * 100
+            if schedule_efficiency is not None
+            else None,
+            daily_production_units=daily_units,
             daily_volume_share_pct=(
-                timing.daily_production_units / candidate.daily_units * 100
+                daily_units / candidate.daily_units * 100
                 if candidate.daily_units is not None and candidate.daily_units > 0
                 else None
             ),

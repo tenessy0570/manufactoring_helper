@@ -234,7 +234,26 @@
               Include invention time in profit/day
               </label>
             </div>
-          </fieldset>
+          <section class="restart-settings" :class="{'schedule-enabled': form.account_restart_downtime}">
+            <label class="schedule-toggle">
+              <input type="checkbox" x-model="form.account_restart_downtime">
+              <span>Use my play schedule<small class="muted">Adjust profit/day for time between job restarts.</small></span>
+            </label>
+            <div class="schedule-fields" x-show="form.account_restart_downtime" x-cloak>
+              <label>When can you restart jobs?
+                <input x-model="form.availability_windows" placeholder="09:00-23:00" aria-describedby="schedule-example">
+                <small class="muted" id="schedule-example">Local time. Multiple windows: 08:00-09:00,18:00-23:00</small>
+              </label>
+              <label>Restart delay (min)
+                <input type="number" min="0" max="1440" x-model="form.restart_delay_minutes">
+              </label>
+            </div>
+            <p class="muted schedule-help" x-show="form.account_restart_downtime" x-cloak
+              title="Repeats every day. Enabled copying and invention time is included in an approximate BPC cycle. T1 uses one run per restart.">
+              Jobs keep running while you are away. Finished jobs wait until you return.
+            </p>
+          </section>
+        </fieldset>
         </div>
         <div class="drawer-actions">
           <span
