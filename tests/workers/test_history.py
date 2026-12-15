@@ -27,6 +27,9 @@ async def test_enqueue_batches_are_unique_and_use_separate_queue() -> None:
     provider.provide(lambda: history, provides=HistoryRepository)
     provider.provide(lambda: market, provides=TradingRepository)
     provider.provide(lambda: repository, provides=ItemTypeRepository)
+    sync = AsyncMock(spec=HistorySyncService)
+    sync.is_region_published.return_value = True
+    provider.provide(lambda: sync, provides=HistorySyncService)
     container = make_async_container(provider)
     redis = AsyncMock()
     redis.enqueue_job.return_value = object()
@@ -58,6 +61,13 @@ async def test_enqueue_batches_are_unique_and_use_separate_queue() -> None:
     redis.reset_mock()
     assert await worker.enqueue_history(ctx) == 0
     redis.enqueue_job.assert_not_awaited()
+    history.find_due_type_ids.return_value = {20}
+    sync.is_region_published.return_value = False
+    assert await worker.enqueue_history(ctx) == 0
+    redis.enqueue_job.assert_not_awaited()
+    sync.is_region_published.side_effect = ConnectionError("offline")
+    assert await worker.enqueue_history(ctx) == 0
+    redis.enqueue_job.assert_not_awaited()
     repository.find.return_value = []
     market.get_market_type_ids.return_value = []
     redis.reset_mock()
@@ -69,6 +79,7 @@ async def test_enqueue_batches_are_unique_and_use_separate_queue() -> None:
 @pytest.mark.parametrize("attempt", [0, 1, 3])
 async def test_batch_sync_and_retries(attempt: int) -> None:
     service = AsyncMock(spec=HistorySyncService)
+    service.is_region_published.return_value = True
     service.sync_if_stale.side_effect = (
         [True, False] if attempt == 0 else [ConnectionError("offline"), True]
     )

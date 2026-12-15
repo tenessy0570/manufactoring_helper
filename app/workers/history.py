@@ -31,10 +31,21 @@ async def enqueue_history(ctx: dict[str, Any]) -> int:
         catalogue_ids = {item.type_id for item in await repository.find(ItemTypeClause())}
         market_ids = await (await scope.get(TradingRepository)).get_market_type_ids()
         ids = sorted(catalogue_ids | set(market_ids))
+    if not ids:
+        return 0
     count = 0
     now = datetime.now(UTC)
     for region_id in dict.fromkeys(hub.region_id for hub in HUBS):
         async with container() as scope:
+            service = await scope.get(HistorySyncService)
+            try:
+                published = await service.is_region_published(region_id)
+            except Exception:
+                logger.warning("History publication check failed for region %s", region_id)
+                continue
+            if not published:
+                logger.info("History region %s awaiting yesterday's ESI publication", region_id)
+                continue
             due = await (await scope.get(HistoryRepository)).find_due_type_ids(region_id, ids, now)
         for start in range(0, len(ids), BATCH_SIZE):
             group = ids[start : start + BATCH_SIZE]
@@ -55,6 +66,10 @@ async def enqueue_history(ctx: dict[str, Any]) -> int:
 
 async def sync_history_batch(ctx: dict[str, Any], region_id: int, type_ids: list[int]) -> int:
     container: AsyncContainer = ctx["container"]
+    async with container() as scope:
+        if not await (await scope.get(HistorySyncService)).is_region_published(region_id):
+            # Old queued jobs must follow the same publication gate after a restart.
+            return 0
     semaphore = asyncio.Semaphore(5)
 
     async def sync(type_id: int) -> bool:

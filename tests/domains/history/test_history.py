@@ -17,6 +17,7 @@ from app.domains.history.gateway import EsiHistoryGateway, HistoryGateway
 from app.domains.history.models import (
     HistoryDay,
     HistoryDownload,
+    HistoryPublicationState,
     HistoryState,
     LiquidityItem,
     LiquidityQuery,
@@ -151,6 +152,15 @@ def test_invalid_ranges(kwargs: dict[str, Any]) -> None:
 
 
 class FakeRepository(HistoryRepository):
+    async def get_publication_state(self, region_id: int) -> HistoryPublicationState | None:
+        return getattr(self, "publication", None)
+
+    async def save_publication_state(self, state: HistoryPublicationState) -> None:
+        self.publication = state
+
+    async def get_publication_probe_ids(self, region_id: int, now: datetime) -> list[int]:
+        return [34, 35, 36]
+
     async def get_median_prices(self, query: LiquidityQuery, now: datetime) -> dict[int, Decimal]:
         return {}
 

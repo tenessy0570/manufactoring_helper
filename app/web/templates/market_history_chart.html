@@ -10,6 +10,10 @@
 </button>
 <template x-if="historyData">
   <div>
+    <p class="muted history-data-dates">
+      Last trade day (UTC): <strong x-text="historyData.days?.length ? historyData.days[historyData.days.length - 1].date : 'No trades recorded'"></strong>
+      <span x-show="historyData.state?.synced_at"> · Checked (UTC): <span x-text="historyData.state?.synced_at ? new Date(historyData.state.synced_at).toISOString().slice(0, 16).replace('T', ' ') : ''"></span></span>
+    </p>
     <p class="muted" x-show="historyData.stale">This saved history is due for refresh.</p>
     <p x-show="!historyData.days.length">No recorded trades in the selected period. Background history loading may still be pending.</p>
     <template x-if="historyData.days.length">

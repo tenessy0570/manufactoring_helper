@@ -14,6 +14,8 @@ class RefreshPolicy(BaseModel):
     market_seconds: int = Field(default=1200, ge=1)
     history_retention_months: int = Field(default=12, ge=1, le=120)
     history_seconds: int = Field(default=86400, ge=3600, le=86400)
+    history_publication_retry_seconds: int = Field(default=3600, ge=60)
+    history_missing_day_retries: int = Field(default=3, ge=0, le=24)
     recipe_seconds: int = Field(default=86400, ge=3600, le=604800)
     invention_price_seconds: int = Field(default=86400, ge=1)
     invention_plan_seconds: int = Field(default=604800, ge=3600, le=2592000)
@@ -89,6 +91,8 @@ class Settings(BaseSettings):
         default=DEFAULT_REFRESH.history_retention_months, ge=1, le=120
     )
     history_cache_seconds: int = Field(default=DEFAULT_REFRESH.history_seconds, ge=3600, le=86400)
+    history_publication_retry_seconds: int = Field(default=3600, ge=60)
+    history_missing_day_retries: int = Field(default=3, ge=0, le=24)
     industry_base_url: str = "https://api.everef.net"
     industry_max_concurrency: int = Field(default=3, ge=1, le=20)
     manufacturing_cache_seconds: int = Field(
@@ -115,6 +119,8 @@ class Settings(BaseSettings):
         return RefreshPolicy(
             market_seconds=self.market_refresh_seconds,
             history_seconds=self.history_cache_seconds,
+            history_publication_retry_seconds=self.history_publication_retry_seconds,
+            history_missing_day_retries=self.history_missing_day_retries,
             history_retention_months=self.history_retention_months,
             recipe_seconds=self.manufacturing_cache_seconds,
             invention_price_seconds=self.invention_price_ttl_seconds,

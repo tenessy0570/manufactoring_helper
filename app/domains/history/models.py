@@ -26,6 +26,16 @@ class HistoryState(BaseModel):
     type_id: int
     synced_at: datetime
     expires_at: datetime
+    next_check_at: datetime | None = None
+    retry_date: date | None = None
+    retry_count: int = 0
+
+
+class HistoryPublicationState(BaseModel):
+    region_id: int
+    target_date: date
+    ready: bool
+    next_check_at: datetime
 
 
 class LiquidityQuery(LiquidityFilters):

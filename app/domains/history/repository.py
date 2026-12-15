@@ -11,12 +11,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import DEFAULT_REFRESH, RefreshPolicy
 from app.domains.catalog.models import CatalogCategory
 from app.domains.catalog.tables import ItemTypeTable
-from app.domains.history.models import HistoryDay, HistoryState, LiquidityItem, LiquidityQuery
-from app.domains.history.tables import HistoryDayTable, HistoryStateTable
+from app.domains.history.models import (
+    HistoryDay,
+    HistoryPublicationState,
+    HistoryState,
+    LiquidityItem,
+    LiquidityQuery,
+)
+from app.domains.history.tables import HistoryDayTable, HistoryPublicationTable, HistoryStateTable
 from app.domains.market.models import get_hub
 
 
 class HistoryRepository(ABC):
+    @abstractmethod
+    async def get_publication_state(self, region_id: int) -> HistoryPublicationState | None: ...
+
+    @abstractmethod
+    async def save_publication_state(self, state: HistoryPublicationState) -> None: ...
+
+    @abstractmethod
+    async def get_publication_probe_ids(self, region_id: int, now: datetime) -> list[int]: ...
+
     @abstractmethod
     async def get_state(self, region_id: int, type_id: int) -> HistoryState | None: ...
 
@@ -59,6 +74,36 @@ class SQLHistoryRepository(HistoryRepository):
         self._session = session
         self._refresh_policy = refresh_policy
 
+    async def get_publication_state(self, region_id: int) -> HistoryPublicationState | None:
+        row = await self._session.get(HistoryPublicationTable, region_id)
+        if row is None:
+            return None
+        state = HistoryPublicationState.model_validate(row, from_attributes=True)
+        if state.next_check_at.tzinfo is None:
+            state.next_check_at = state.next_check_at.replace(tzinfo=UTC)
+        return state
+
+    async def save_publication_state(self, state: HistoryPublicationState) -> None:
+        await self._session.merge(HistoryPublicationTable(**state.model_dump()))
+        await self._session.flush()
+
+    async def get_publication_probe_ids(self, region_id: int, now: datetime) -> list[int]:
+        history = HistoryDayTable
+        rows = await self._session.scalars(
+            select(history.type_id)
+            .where(
+                history.region_id == region_id,
+                history.date >= now.date() - timedelta(days=14),
+                history.date < now.date(),
+                history.volume > 0,
+            )
+            .group_by(history.type_id)
+            .having(func.count() >= 7)
+            .order_by(func.sum(history.volume).desc(), history.type_id)
+            .limit(3)
+        )
+        return list(rows)
+
     async def get_median_prices(self, query: LiquidityQuery, now: datetime) -> dict[int, Decimal]:
         history = HistoryDayTable
         ranked = (
@@ -94,9 +139,9 @@ class SQLHistoryRepository(HistoryRepository):
         if row is None:
             return None
         state = HistoryState.model_validate(row, from_attributes=True)
-        for name in ("synced_at", "expires_at"):
+        for name in ("synced_at", "expires_at", "next_check_at"):
             value = getattr(state, name)
-            if value.tzinfo is None:
+            if value is not None and value.tzinfo is None:
                 setattr(state, name, value.replace(tzinfo=UTC))
         return state
 
@@ -109,8 +154,17 @@ class SQLHistoryRepository(HistoryRepository):
                 select(HistoryStateTable.type_id).where(
                     HistoryStateTable.region_id == region_id,
                     HistoryStateTable.type_id.in_(type_ids[start : start + 500]),
-                    (HistoryStateTable.expires_at > now)
-                    | (HistoryStateTable.synced_at > now - self._refresh_policy.history),
+                    (
+                        (HistoryStateTable.next_check_at.is_not(None))
+                        & (HistoryStateTable.next_check_at > now)
+                    )
+                    | (
+                        (HistoryStateTable.next_check_at.is_(None))
+                        & (
+                            (HistoryStateTable.expires_at > now)
+                            | (HistoryStateTable.synced_at > now - self._refresh_policy.history)
+                        )
+                    ),
                 )
             )
             fresh.update(rows)
