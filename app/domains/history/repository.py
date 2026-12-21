@@ -224,7 +224,9 @@ class SQLHistoryRepository(HistoryRepository):
             conditions.append(items.is_rig == query.is_rig)
         return conditions
 
-    def _build_liquidity_statement(self, query: LiquidityQuery, now: datetime) -> Select[Any]:
+    def _build_liquidity_statement(
+        self, query: LiquidityQuery, now: datetime
+    ) -> Select[*tuple[Any, ...]]:
         history, states, items = HistoryDayTable, HistoryStateTable, ItemTypeTable
         region = get_hub(query.hub_id).region_id
         start, end = now.date() - timedelta(days=query.days), now.date() - timedelta(days=1)
@@ -251,7 +253,7 @@ class SQLHistoryRepository(HistoryRepository):
             .group_by(history.type_id)
             .subquery()
         )
-        statement: Select[Any] = (
+        statement: Select[*tuple[Any, ...]] = (
             select(
                 items.type_id,
                 items.name,
