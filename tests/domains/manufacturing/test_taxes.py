@@ -18,6 +18,17 @@ RATES = {
 }
 
 
+@pytest.mark.parametrize("invention_cost", [Decimal(0), Decimal(8), Decimal(40)])
+def test_margin_uses_all_costs_including_enabled_invention(invention_cost: Decimal) -> None:
+    data = calculation_input().model_copy(update={"invention_cost_per_unit": invention_cost})
+    result = calculate(data, ManufacturingQuery.model_validate(RATES))
+    assert result is not None
+    # 15 materials + 3.5 installation + invention; sale tax and broker reduce profit.
+    expected_cost = Decimal("18.5") + invention_cost
+    assert result.total_cost_per_unit == expected_cost
+    assert result.margin_pct == (Decimal("26.1") - expected_cost) / expected_cost * 100
+
+
 @pytest.mark.parametrize(
     ("material_side", "product_side", "profit"),
     [("sell", "sell", "7.6"), ("buy", "sell", "12.4"), ("sell", "buy", "4"), ("buy", "buy", "8.8")],
@@ -38,7 +49,7 @@ def test_independent_rates_eiv_and_scc(material_side: str, product_side: str, pr
     assert result.system_cost_per_unit == 1
     assert result.job_cost_per_unit == Decimal("3.5")
     assert result.profit_per_unit == Decimal(profit)
-    assert result.margin_pct == result.profit_per_unit / result.material_cost_per_unit * 100
+    assert result.margin_pct == result.profit_per_unit / result.total_cost_per_unit * 100
     assert result.profit_per_day == result.profit_per_unit * 48
     if product_side == "buy":
         quote = calculation_input().product_quote

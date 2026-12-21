@@ -86,6 +86,6 @@ def calculate(data: CalculationInput, query: ManufacturingQuery) -> ProfitCalcul
         total_cost_per_unit=total_cost,
         revenue_per_unit=revenue,
         profit_per_unit=profit,
-        margin_pct=profit / material_cost * 100,
+        margin_pct=profit / total_cost * 100,
         profit_per_day=profit * recipe.units * 86400 * query.production_lines / seconds,
     )

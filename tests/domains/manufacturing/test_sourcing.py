@@ -135,6 +135,7 @@ async def test_calculator_profit_uses_sourcing_only_when_enabled(session: AsyncS
     assert changed.batch.sourcing_plan is not None
     assert changed.batch.total_cost == 14
     assert changed.batch.profit == 46
+    assert changed.batch.margin_pct == Decimal(46) / 14 * 100
     assert changed.batch.duration_seconds > normal.batch.duration_seconds
     assert changed.batch.profit_per_day != normal.batch.profit_per_day
 

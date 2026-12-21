@@ -34,7 +34,7 @@
             :class="Number(selected.profit_per_unit) < 0 ? 'negative' : 'positive'"
             x-text="formatFullMoney(selected.profit_per_unit)"
           ></strong></div>
-          <div><span>Margin / material cost</span><strong x-text="formatPercent(selected.margin_pct)"></strong></div>
+          <div><span>Margin / total production cost</span><strong x-text="formatPercent(selected.margin_pct)"></strong></div>
           <div><span>Units per run</span><strong x-text="selected.units"></strong></div>
         </div>
         <div

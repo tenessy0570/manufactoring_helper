@@ -168,8 +168,8 @@ class ManufacturingService:
             sales_broker_fee=sales_broker_fee,
             net_revenue=net_revenue,
             profit=net_profit,
-            margin_pct=net_profit / material_cost * 100
-            if net_profit is not None and material_cost
+            margin_pct=net_profit / total_cost * 100
+            if net_profit is not None and total_cost
             else None,
             covered_units=covered_units,
         )
@@ -200,8 +200,8 @@ class ManufacturingService:
                     batch.net_revenue - batch.total_cost if batch.net_revenue is not None else None
                 )
                 batch.margin_pct = (
-                    batch.profit / batch.material_cost * 100
-                    if batch.profit is not None and batch.material_cost
+                    batch.profit / batch.total_cost * 100
+                    if batch.profit is not None and batch.total_cost
                     else None
                 )
                 batch.sourcing_plan = plan

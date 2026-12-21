@@ -130,7 +130,7 @@ class OpportunityPage(BaseModel):
     sell_broker_fee: Decimal = Decimal(0)
     facility_tax: Decimal = Decimal(0)
     system_cost_index: Decimal = Decimal(0)
-    margin_basis: str = "material_cost"
+    margin_basis: str = "total_cost"
     job_cost_basis: str = "EVE Ref base/SCC charge plus EIV-based facility tax and system cost"
     items: list[Opportunity]
     total: int

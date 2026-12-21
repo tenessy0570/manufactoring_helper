@@ -1,4 +1,6 @@
 import json
+from copy import deepcopy
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -50,6 +52,12 @@ async def test_all_opportunity_fields_match_pre_refactor_responses() -> None:
         )
         cases = CASES
         for case in cases:
+            expected = deepcopy(case["expected"])
+            expected["margin_basis"] = "total_cost"
+            for item in expected["items"]:
+                item["margin_pct"] = str(
+                    Decimal(item["profit_per_unit"]) / Decimal(item["total_cost_per_unit"]) * 100
+                )
             page = await service.get_opportunities(ManufacturingQuery.model_validate(case["query"]))
             for opportunity in page.items:
                 if opportunity.meta_group_id == 2:
@@ -75,6 +83,6 @@ async def test_all_opportunity_fields_match_pre_refactor_responses() -> None:
                         }
                     },
                 )
-                == case["expected"]
+                == expected
             ), case["query"]
     await engine.dispose()

@@ -327,7 +327,7 @@
                       <span>Profit / day</span><strong x-text="page.batch.profit_per_day==null?'Unavailable':formatMoney(page.batch.profit_per_day)+' ISK'"></strong>
                     </div>
                     <div class="calc-chain-duration"><span>Production chain time</span><strong x-text="Math.floor(Number(page.batch.duration_seconds||0)/3600)+'h '+Math.ceil(Number(page.batch.duration_seconds||0)%3600/60)+'m'"></strong></div>
-                    <details class="calc-result-help"><summary>Calculation details</summary><p class="muted">Uses selected lines and invention slots, enabled preparation times and built components. Base time, no ME/TE bonuses. Assumes the full batch sells. Margin = profit / material cost; sales are estimates.</p></details>
+                    <details class="calc-result-help"><summary>Calculation details</summary><p class="muted">Uses selected lines and invention slots, enabled preparation times and built components. Base time, no ME/TE bonuses. Assumes the full batch sells. Margin = profit / total production cost; sales are estimates.</p></details>
                   </div>
                   <p
                     class="calc-warning"

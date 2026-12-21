@@ -160,10 +160,10 @@ def test_duration_and_legacy_profit_parity() -> None:
     result = calculate(calculation_input(), ManufacturingQuery(sales_tax=Decimal(10)))
     assert result is not None
     # Legacy baseline: 30 revenue - 3 sales tax - 15 materials - 2 installation;
-    # 48 finished units per day, margin relative to material cost.
+    # 48 finished units per day, return relative to total production cost.
     assert result.profit_per_unit == Decimal(10)
     assert result.profit_per_day == Decimal(480)
-    assert result.margin_pct == Decimal("66.66666666666666666666666667")
+    assert result.margin_pct == Decimal(10) / 17 * 100
 
 
 def test_saved_snapshot_material_totals_match_original_script() -> None:
@@ -416,7 +416,7 @@ async def test_api_defaults_and_validation(session: AsyncSession) -> None:
         assert Decimal(batch["gross_revenue"]) == 180
         assert Decimal(batch["net_revenue"]) == 162
         assert Decimal(batch["profit"]) == 60
-        assert Decimal(batch["margin_pct"]) == Decimal(60) / 90 * 100
+        assert Decimal(batch["margin_pct"]) == Decimal(60) / 102 * 100
         negative = await client.get(
             "/api/v1/manufacturing/calculator/10",
             params={"manufacturing_runs": 2, "sales_tax": 100, "min_profit": 0},
