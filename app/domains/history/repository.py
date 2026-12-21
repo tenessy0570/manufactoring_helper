@@ -251,7 +251,7 @@ class SQLHistoryRepository(HistoryRepository):
             .group_by(history.type_id)
             .subquery()
         )
-        statement = (
+        statement: Select[Any] = (
             select(
                 items.type_id,
                 items.name,
