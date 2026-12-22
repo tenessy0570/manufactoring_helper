@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from decimal import ROUND_CEILING, Decimal
+from uuid import UUID
 
 from app.core.config import DEFAULT_REFRESH, RefreshPolicy
 from app.core.freshness import get_refresh_deadline
@@ -9,6 +10,7 @@ from app.domains.invention.models import (
     ShoppingOption,
     ShoppingPlan,
 )
+from app.domains.invention.personalization import InventionPersonalizer
 from app.domains.invention.repository import InventionRepository
 from app.domains.manufacturing.repository import ManufacturingRepository
 from app.domains.market.models import HubId
@@ -24,13 +26,15 @@ class ShoppingService:
         repository: InventionRepository,
         market: ManufacturingRepository,
         refresh_policy: RefreshPolicy = DEFAULT_REFRESH,
+        personalizer: InventionPersonalizer | None = None,
     ) -> None:
         self._repository = repository
         self._market = market
         self._refresh_policy = refresh_policy
+        self._personalizer = personalizer
 
     async def get_shopping_plan(
-        self, type_id: int, units: int, hub: HubId = "jita"
+        self, type_id: int, units: int, hub: HubId = "jita", *, user_id: UUID | None = None
     ) -> ShoppingPlan:
         source = await self._repository.get_cached_plan(InventionSettings(type_id=type_id).plan_key)
         result = ShoppingPlan(
@@ -40,9 +44,15 @@ class ShoppingService:
             return result
         result.stale = source.expires_at <= datetime.now(UTC)
         result.status = "ready" if source.plans else "unsupported"
-        for plan in source.plans:
+        personalized = self._personalizer is not None and user_id is not None
+        plans = (
+            await self._personalizer.adjust_plans(source.plans, user_id)
+            if self._personalizer is not None and user_id is not None
+            else source.plans
+        )
+        for plan in plans:
             # Source assumes science V/V, encryption IV; target II/II/II has factor 71/86.
-            probability = plan.probability * Decimal(71) / 86
+            probability = plan.probability if personalized else plan.probability * Decimal(71) / 86
             runs = round_up_quantity(Decimal(units) / plan.units_per_run)
             copies = round_up_quantity(Decimal(runs) / plan.runs_per_copy)
             attempts = round_up_quantity(Decimal(copies) / probability)

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from app.contracts.invention_skills import InventionSkill
 from app.core.config import DEFAULT_REFRESH
 from app.domains.health.models import HealthStatus
 from app.domains.health.service import HealthService
@@ -49,6 +50,35 @@ async def get_login_page(request: Request) -> HTMLResponse:
 async def get_account_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request, name="account.html", context={"mode": "account"}
+    )
+
+
+@router.get("/account/invention-skills", response_class=HTMLResponse, name="invention_skills_page")
+async def get_invention_skills_page(request: Request) -> HTMLResponse:
+    groups: dict[str, list[str]] = {
+        "Physics": [],
+        "Engineering": [],
+        "Encryption Methods": [],
+        "Subsystem Technology": [],
+        "Other Science": [],
+    }
+    for skill in InventionSkill:
+        name = skill.value
+        if name.endswith("_physics"):
+            group = "Physics"
+        elif name.endswith("_encryption_methods"):
+            group = "Encryption Methods"
+        elif "subsystem" in name:
+            group = "Subsystem Technology"
+        elif name.endswith("_engineering"):
+            group = "Engineering"
+        else:
+            group = "Other Science"
+        groups[group].append(name)
+    return templates.TemplateResponse(
+        request=request,
+        name="account.html",
+        context={"mode": "skills", "invention_skill_groups": groups},
     )
 
 

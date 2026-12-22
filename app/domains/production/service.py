@@ -175,7 +175,7 @@ class ProductionEstimateService:
         type_id = stage.type_id if stage else production.type_id
         if data.kind == "invention":
             assert data.units is not None
-            plan, selected = await self.get_invention_option(type_id, data)
+            plan, selected = await self.get_invention_option(type_id, data, user_id=user_id)
             if selected.estimated_cost is None:
                 raise ProductionError(
                     ErrorKind.CONFLICT,
@@ -187,7 +187,7 @@ class ProductionEstimateService:
                 f"{selected.attempts} expected attempts; "
                 f"{selected.probability * 100:.1f}% chance; "
                 f"{selected.runs_per_copy} runs / T2 BPC. "
-                "Skills II/II/II; excludes T1 BPC costs."
+                "Uses account invention skills; excludes T1 BPC costs."
             )
             return Estimate(
                 amount=amount.quantize(Decimal(".01"), rounding=ROUND_HALF_UP),
@@ -277,10 +277,12 @@ class ProductionEstimateService:
         )
 
     async def get_invention_option(
-        self, type_id: int, data: EstimateInput | PurchaseListInput
+        self, type_id: int, data: EstimateInput | PurchaseListInput, *, user_id: UUID | None = None
     ) -> tuple[ShoppingPlan, ShoppingOption]:
         assert data.units is not None
-        plan = await self.shopping.get_shopping_plan(type_id, data.units, data.hub_id)
+        plan = await self.shopping.get_shopping_plan(
+            type_id, data.units, data.hub_id, user_id=user_id
+        )
         selected = (
             plan.best
             if data.decryptor_id == "best"
@@ -307,7 +309,7 @@ class ProductionEstimateService:
         type_id = stage.type_id if stage else production.type_id
         if data.kind == "invention":
             assert data.units is not None
-            plan, selected = await self.get_invention_option(type_id, data)
+            plan, selected = await self.get_invention_option(type_id, data, user_id=user_id)
             return ProductionPurchaseList(
                 materials=[
                     PurchaseMaterial(type_id=material.type_id, quantity=material.quantity)
@@ -316,7 +318,7 @@ class ProductionEstimateService:
                 description=(
                     f"{selected.attempts:,} expected attempts; "
                     f"{selected.decryptor_name or 'No decryptor'}. "
-                    "Skills II/II/II. T1 BPCs excluded; success is not guaranteed."
+                    "Uses account invention skills. T1 BPCs excluded; success is not guaranteed."
                 ),
                 stale=plan.stale,
             )

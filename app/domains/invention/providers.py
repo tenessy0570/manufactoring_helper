@@ -7,16 +7,33 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.cache import CacheService
 from app.core.config import RefreshPolicy, Settings
 from app.core.repository import UnitOfWork
+from app.domains.accounts.invention_skills import InventionSkillsService
 from app.domains.invention.gateway import EverefInventionGateway, InventionGateway
+from app.domains.invention.personalization import InventionPersonalizer
 from app.domains.invention.queue import InventionQueue, RedisInventionQueue
 from app.domains.invention.repository import InventionRepository, SQLInventionRepository
 from app.domains.invention.service import InventionService, InventionSyncService
 from app.domains.invention.shopping import ShoppingService
+from app.domains.invention.skill_gateway import CachedInventionSkillMetadata, InventionSkillMetadata
 from app.domains.manufacturing.gateway import IndustryClient
 from app.domains.manufacturing.repository import ManufacturingRepository
 
 
 class InventionProvider(Provider):
+    @provide(scope=Scope.APP)
+    def provide_skill_metadata(
+        self, client: IndustryClient, cache: CacheService, settings: Settings
+    ) -> InventionSkillMetadata:
+        return CachedInventionSkillMetadata(
+            client, cache, settings.reference_data_base_url, settings.invention_plan_ttl_seconds
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def provide_personalizer(
+        self, skills: InventionSkillsService, metadata: InventionSkillMetadata
+    ) -> InventionPersonalizer:
+        return InventionPersonalizer(skills, metadata)
+
     @provide(scope=Scope.APP)
     async def provide_job_queue_client(self, settings: Settings) -> AsyncIterator[ArqRedis]:
         redis = ArqRedis(
@@ -46,8 +63,9 @@ class InventionProvider(Provider):
         queue: InventionQueue,
         unit_of_work: UnitOfWork,
         cache: CacheService,
+        personalizer: InventionPersonalizer,
     ) -> InventionService:
-        return InventionService(repository, queue, unit_of_work, cache)
+        return InventionService(repository, queue, unit_of_work, cache, personalizer=personalizer)
 
     @provide(scope=Scope.REQUEST)
     def provide_sync_service(
@@ -74,5 +92,6 @@ class InventionProvider(Provider):
         repository: InventionRepository,
         market: ManufacturingRepository,
         refresh_policy: RefreshPolicy,
+        personalizer: InventionPersonalizer,
     ) -> ShoppingService:
-        return ShoppingService(repository, market, refresh_policy)
+        return ShoppingService(repository, market, refresh_policy, personalizer=personalizer)

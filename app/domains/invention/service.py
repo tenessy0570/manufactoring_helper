@@ -2,6 +2,7 @@ import hashlib
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from pydantic import JsonValue
 
@@ -16,6 +17,7 @@ from app.domains.invention.models import (
     InventionView,
     PlanState,
 )
+from app.domains.invention.personalization import InventionPersonalizer
 from app.domains.invention.queue import InventionQueue
 from app.domains.invention.repository import InventionRepository
 from app.domains.manufacturing.repository import ManufacturingRepository
@@ -29,11 +31,15 @@ class InventionService:
         unit_of_work: UnitOfWork,
         cache: CacheService,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        personalizer: InventionPersonalizer | None = None,
     ) -> None:
         self._repository, self._queue, self._unit_of_work = repository, queue, unit_of_work
         self._cache, self._clock = cache, clock
+        self._personalizer = personalizer
 
-    async def get_invention_view(self, settings: InventionSettings) -> InventionView:
+    async def get_invention_view(
+        self, settings: InventionSettings, *, user_id: UUID | None = None
+    ) -> InventionView:
         request = (await self._repository.get_requests([settings.key])).get(settings.key)
         if request is None:
             return InventionView(request=None, stale=True)
@@ -49,14 +55,20 @@ class InventionService:
             ttl_seconds=60,
         )
         request = InventionRequest.model_validate(cached)
+        if self._personalizer is not None and user_id is not None:
+            request = (
+                await self._personalizer.personalize_requests({request.key: request}, user_id)
+            )[request.key]
         return InventionView(
             request=request,
             stale=request.status not in ("ready", "unsupported")
             or request.expires_at <= self._clock(),
         )
 
-    async def prepare(self, settings: InventionSettings) -> InventionView:
-        view = await self.get_invention_view(settings)
+    async def prepare(
+        self, settings: InventionSettings, *, user_id: UUID | None = None
+    ) -> InventionView:
+        view = await self.get_invention_view(settings, user_id=user_id)
         if (
             view.request is not None
             and not view.stale
@@ -69,7 +81,7 @@ class InventionService:
         )
         await self._unit_of_work.commit()
         queued = await self._queue.enqueue(settings)
-        view = await self.get_invention_view(settings)
+        view = await self.get_invention_view(settings, user_id=user_id)
         view.queued = queued
         return view
 

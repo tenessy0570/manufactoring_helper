@@ -41,7 +41,7 @@ class ProductionChainService:
     async def create_from_calculator(
         self, user_id: UUID, data: CalculatorProductionInput
     ) -> Production:
-        stages, warnings = await self.build_stages(data.type_id, data.settings)
+        stages, warnings = await self.build_stages(data.type_id, data.settings, user_id=user_id)
         root = stages[0]
         if root.required_units > 10**9:
             raise ProductionError(
@@ -69,7 +69,7 @@ class ProductionChainService:
         production = await self._productions.get(user_id, production_id)
         if production.stages:
             raise ProductionError(ErrorKind.CONFLICT, "This production already has a chain")
-        stages, warnings = await self.build_stages(production.type_id, settings)
+        stages, warnings = await self.build_stages(production.type_id, settings, user_id=user_id)
         production = await self._productions.get(user_id, production_id, lock=True)
         if production.stages:
             raise ProductionError(ErrorKind.CONFLICT, "This production already has a chain")
@@ -80,10 +80,10 @@ class ProductionChainService:
         return await self._productions.persist(production)
 
     async def build_stages(
-        self, type_id: int, settings: CalculatorQuery
+        self, type_id: int, settings: CalculatorQuery, *, user_id: UUID | None = None
     ) -> tuple[list[ProductionStage], list[str]]:
         query = settings.model_copy(update={"build_materials_if_cheaper": True})
-        page = await self._calculator.get_calculator_page(type_id, query)
+        page = await self._calculator.get_calculator_page(type_id, query, user_id=user_id)
         batch = page.batch
         if batch is None or batch.sourcing_plan is None or not page.items:
             raise ProductionError(

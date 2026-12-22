@@ -2599,3 +2599,24 @@ td {
 .restart-settings .schedule-help { margin:10px 0 0; font-size:12px; }
 .number small { display:block; }
 @media(max-width:600px) { .restart-settings .schedule-fields { grid-template-columns:1fr; } }
+
+/* Account skill catalog is visible before saved levels finish loading. */
+.account-settings-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.account-invention-skills { grid-column:1/-1; }
+.account-invention-skills .account-form { gap:14px; }
+.account-invention-skills .account-card-heading { margin-bottom:14px; }
+.account-skill-group h3 { margin:0 0 8px; color:#89a7b9; font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+.account-skills-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px 12px; }
+.account-skills-list label { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:6px 8px; border-radius:6px; background:#111a21; min-width:0; }
+.account-skills-list label span { min-width:0; overflow-wrap:anywhere; font-size:12px; }
+.account-skills-list select { width:60px; flex:0 0 60px; padding:5px 8px; min-height:32px; }
+.account-invention-skills .button.primary { justify-self:end; width:auto; }
+@media(max-width:1200px) { .account-skills-list { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:1000px) { .account-settings-grid { grid-template-columns:1fr; } .account-skills-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .account-skills-list { grid-template-columns:1fr; } .account-invention-skills .button.primary { justify-self:stretch; width:100%; } }
+
+.skill-tabs { display:flex; flex-wrap:wrap; gap:8px; padding-bottom:12px; border-bottom:1px solid #303842; }
+.skill-tabs button { display:flex; gap:8px; align-items:center; padding:9px 13px; border:1px solid #34414b; border-radius:7px; color:#a9c1d0; background:#111a21; cursor:pointer; }
+.skill-tabs button[aria-selected="true"] { background:#193b30; border-color:#70dcb0; color:#8ce5bf; }
+.skill-tabs button span { opacity:.7; font-size:11px; }
+.account-invention-skills { margin-top:16px; }

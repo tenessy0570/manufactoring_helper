@@ -4,6 +4,9 @@ document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => (
   telegramSaved: false,
   productionDefaults: {buy_broker_fee:'0',facility_tax:'0',system_cost_index:'0'},
   productionDefaultsLoaded: false,
+  inventionSkills: {},
+  inventionSkillsLoaded: false,
+  activeSkillGroup: 'Physics',
   mode: document.body.dataset.mode,
   user: null,
   users: [],
@@ -39,9 +42,11 @@ document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => (
   },
   async init() {
     if (this.mode === 'login') return;
+    for (const control of document.querySelectorAll('[data-invention-skill]')) this.inventionSkills[control.dataset.inventionSkill]=3;
     try {
       this.user = await this.requestApi('/me');
       if (this.mode === 'admin') await this.loadUsers();
+      if (this.mode === 'skills') await this.loadInventionSkills();
       if (this.mode === 'account') {
         await this.loadProductionDefaults();
         const r = await fetch('/api/v1/notifications/settings', {
@@ -63,6 +68,26 @@ document.addEventListener('alpine:init', () => Alpine.data('accountApp', () => (
       this.productionDefaults=Object.fromEntries(Object.entries(data).map(([key,value])=>[key,String(Number(value))]));
       this.productionDefaultsLoaded=true;
     } catch(error) { this.error=error.message; }
+  },
+  async loadInventionSkills() {
+    try {
+      const data=await this.requestApi('/invention-skills');
+      if(!data?.levels||typeof data.levels!=='object'||Array.isArray(data.levels))throw Error('Invalid skill settings');
+      this.inventionSkills={...this.inventionSkills,...data.levels};
+      this.inventionSkillsLoaded=true;
+    } catch(error) { this.error='Could not load invention skills. Please retry.'; }
+  },
+  async saveInventionSkills() {
+    if(this.busy||!this.inventionSkillsLoaded)return;
+    this.busy=true;this.error='';this.message='';
+    try {
+      const levels=Object.fromEntries(Object.entries(this.inventionSkills).map(([key,value])=>[key,Number(value)]));
+      const data=await this.requestApi('/invention-skills',{method:'PUT',body:JSON.stringify({levels})});
+      if(!data?.levels||typeof data.levels!=='object'||Array.isArray(data.levels))throw Error('Invalid skill settings');
+      this.inventionSkills={...this.inventionSkills,...data.levels};
+      this.message='Invention skills saved. Recalculate to apply them; recorded expenses stay unchanged.';
+    } catch(error) {this.error='Could not save invention skills. Choose a level from I to V for each skill.';}
+    finally {this.busy=false;}
   },
   async saveProductionDefaults() {
     if(this.busy||!this.productionDefaultsLoaded)return;

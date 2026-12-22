@@ -1,9 +1,29 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+
+from app.contracts.invention_skills import InventionSkill
+
+SkillLevel = Annotated[int, Field(ge=1, le=5, strict=True)]
+
+
+class InventionSkills(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    levels: dict[InventionSkill, SkillLevel] = Field(
+        default_factory=lambda: dict.fromkeys(InventionSkill, 3)
+    )
+
+    @field_validator("levels", mode="before")
+    @classmethod
+    def fill_missing_levels(cls, value: Any) -> Any:
+        return {**dict.fromkeys(InventionSkill, 3), **value} if isinstance(value, dict) else value
+
+    def get_level(self, skill: InventionSkill) -> int:
+        return self.levels.get(skill, 3)
+
 
 Percentage = Annotated[Decimal, Field(ge=0, le=100, decimal_places=6, allow_inf_nan=False)]
 

@@ -3,8 +3,10 @@ from uuid import UUID
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Request, Response
 
+from app.domains.accounts.invention_skills import InventionSkillsService
 from app.domains.accounts.models import (
     Credentials,
+    InventionSkills,
     PasswordChange,
     ProductionDefaults,
     User,
@@ -15,6 +17,20 @@ from app.domains.accounts.preferences import ProductionDefaultsService
 from app.domains.accounts.service import COOKIE_NAME, AccountService
 
 router = APIRouter(prefix="/api/v1/accounts", tags=["accounts"], route_class=DishkaRoute)
+
+
+@router.get("/invention-skills")
+async def get_invention_skills(
+    request: Request, service: FromDishka[InventionSkillsService]
+) -> InventionSkills:
+    return await service.get_skills(request.state.user.id)
+
+
+@router.put("/invention-skills")
+async def save_invention_skills(
+    data: InventionSkills, request: Request, service: FromDishka[InventionSkillsService]
+) -> InventionSkills:
+    return await service.save_skills(request.state.user.id, data)
 
 
 @router.get("/production-defaults")

@@ -2,7 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from app.application.profile_calculation import ProfileCalculationService
 from app.domains.manufacturing.models import OpportunityPage
@@ -39,11 +39,14 @@ async def get_default_profile(service: FromDishka[ProfileService]) -> Profile:
 
 @router.get("/default/opportunities", name="default_opportunities")
 async def get_default_opportunities(
+    request: Request,
     service: FromDishka[ProfileCalculationService],
     limit: Annotated[int | None, Query(ge=1, le=1000)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> OpportunityPage:
-    return await service.get_opportunities(None, limit, offset)
+    return await service.get_opportunities(
+        None, limit, offset, user_id=getattr(getattr(request.state, "user", None), "id", None)
+    )
 
 
 @router.get("/{profile_id}")
@@ -93,12 +96,18 @@ async def delete(profile_id: UUID, service: FromDishka[ProfileService]) -> Respo
 
 @router.get("/{profile_id}/opportunities", name="opportunities")
 async def get_opportunities(
+    request: Request,
     profile_id: UUID,
     service: FromDishka[ProfileCalculationService],
     limit: Annotated[int | None, Query(ge=1, le=1000)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> OpportunityPage:
     try:
-        return await service.get_opportunities(profile_id, limit, offset)
+        return await service.get_opportunities(
+            profile_id,
+            limit,
+            offset,
+            user_id=getattr(getattr(request.state, "user", None), "id", None),
+        )
     except ProfileNotFoundError as error:
         raise HTTPException(404, "Profile not found") from error

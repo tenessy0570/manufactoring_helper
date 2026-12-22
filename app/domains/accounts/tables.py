@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String
+from sqlalchemy import JSON, DateTime, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.orm import Base
@@ -31,3 +31,9 @@ class ProductionDefaultsTable(Base):
     buy_broker_fee: Mapped[Decimal] = mapped_column(Numeric(12, 6))
     facility_tax: Mapped[Decimal] = mapped_column(Numeric(12, 6))
     system_cost_index: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+
+
+class InventionSkillsTable(Base):
+    __tablename__ = "invention_skill_preferences"
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    levels: Mapped[dict[str, int]] = mapped_column(JSON)

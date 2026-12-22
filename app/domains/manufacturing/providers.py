@@ -9,6 +9,7 @@ from app.core.repository import UnitOfWork
 from app.domains.catalog.repository import ItemTypeRepository
 from app.domains.catalog.technology import ComponentTechnologyService
 from app.domains.history.repository import HistoryRepository
+from app.domains.invention.personalization import InventionPersonalizer
 from app.domains.invention.repository import InventionRepository
 from app.domains.manufacturing.gateway import EverefIndustryGateway, IndustryClient, IndustryGateway
 from app.domains.manufacturing.repository import ManufacturingRepository, SQLManufacturingRepository
@@ -48,6 +49,7 @@ class ManufacturingProvider(Provider):
         catalog: ItemTypeRepository,
         technology: ComponentTechnologyService,
         settings: Settings,
+        personalizer: InventionPersonalizer,
     ) -> ManufacturingService:
         return ManufacturingService(
             repository,
@@ -55,6 +57,7 @@ class ManufacturingProvider(Provider):
             invention=invention,
             sync=sync,
             refresh_policy=refresh_policy,
+            personalizer=personalizer,
             sourcing=MaterialSourcingService(
                 repository,
                 catalog,
@@ -63,6 +66,7 @@ class ManufacturingProvider(Provider):
                 settings.calculator_material_max_depth,
                 settings.calculator_material_max_types,
                 technology.get_meta_group_id,
+                personalizer=personalizer,
             ),
         )
 

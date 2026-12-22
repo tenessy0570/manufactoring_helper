@@ -94,6 +94,7 @@ class Settings(BaseSettings):
     history_publication_retry_seconds: int = Field(default=3600, ge=60)
     history_missing_day_retries: int = Field(default=3, ge=0, le=24)
     industry_base_url: str = "https://api.everef.net"
+    reference_data_base_url: str = "https://ref-data.everef.net"
     industry_max_concurrency: int = Field(default=3, ge=1, le=20)
     manufacturing_cache_seconds: int = Field(
         default=DEFAULT_REFRESH.recipe_seconds, ge=3600, le=604800

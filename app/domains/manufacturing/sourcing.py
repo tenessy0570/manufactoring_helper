@@ -1,9 +1,11 @@
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from decimal import Decimal
+from uuid import UUID
 
 from app.domains.catalog.repository import ItemTypeRepository
 from app.domains.invention.models import InventionSettings
+from app.domains.invention.personalization import InventionPersonalizer
 from app.domains.invention.repository import InventionRepository
 from app.domains.manufacturing.models import (
     CalculatorQuery,
@@ -29,13 +31,17 @@ class MaterialSourcingService:
         max_depth: int = 8,
         max_types: int = 100,
         resolve_meta_group: Callable[[int], Awaitable[int | None]] | None = None,
+        personalizer: InventionPersonalizer | None = None,
     ) -> None:
         self._repository, self._catalog, self._invention = repository, catalog, invention
+        self._personalizer = personalizer
         self._resolve_meta_group = resolve_meta_group
         self._sync_recipe = sync_recipe
         self._max_depth, self._max_types = max_depth, max_types
 
-    async def plan(self, type_id: int, query: CalculatorQuery) -> SourcingPlan | None:
+    async def plan(
+        self, type_id: int, query: CalculatorQuery, *, user_id: UUID | None = None
+    ) -> SourcingPlan | None:
         root = (await self._repository.get_recipes([type_id])).get(type_id)
         if root is None or root.recipe is None:
             return None
@@ -144,6 +150,16 @@ class MaterialSourcingService:
                         type_id=material_id, hub_id=hub, order_type=query.material_order_type
                     )
                     request = (await self._invention.get_requests([settings.key])).get(settings.key)
+                    if (
+                        request is not None
+                        and self._personalizer is not None
+                        and user_id is not None
+                    ):
+                        request = (
+                            await self._personalizer.personalize_requests(
+                                {settings.key: request}, user_id
+                            )
+                        )[settings.key]
                     if (
                         request is None
                         or request.status != "ready"

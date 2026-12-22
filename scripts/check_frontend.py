@@ -496,6 +496,9 @@ return 'PASS: exclude, persist, restore and 25-item pagination';
                 (Path(tempfile.gettempdir()) / f"eve-account-{width}.png").write_bytes(
                     base64.b64decode(shot)
                 )
+            call("Page.navigate", {"url": url + "/account/invention-skills"})
+            time.sleep(1)
+            print(evaluate(account_checks + "\ncheckInventionSkillsWorkflow()"))
             call("Page.navigate", {"url": url + "/notifications"})
             time.sleep(1)
             scenarios = (ROOT / "tests/frontend/notifications_scenarios.js").read_text(

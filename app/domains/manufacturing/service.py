@@ -1,10 +1,12 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 from app.core.config import DEFAULT_REFRESH, RefreshPolicy
 from app.core.repository import UnitOfWork
 from app.domains.history.repository import HistoryRepository
+from app.domains.invention.personalization import InventionPersonalizer
 from app.domains.invention.repository import InventionRepository
 from app.domains.manufacturing.demand import estimate_buy_demand
 from app.domains.manufacturing.evaluation import evaluate_opportunities
@@ -71,15 +73,17 @@ class ManufacturingService:
         sync: ManufacturingSyncService | None = None,
         refresh_policy: RefreshPolicy = DEFAULT_REFRESH,
         sourcing: MaterialSourcingService | None = None,
+        personalizer: InventionPersonalizer | None = None,
     ) -> None:
         self._sourcing = sourcing
+        self._personalizer = personalizer
         self._repository, self._history, self._clock = repository, history, clock
         self._invention = invention
         self._sync = sync
         self._refresh_policy = refresh_policy
 
     async def get_calculator_page(
-        self, type_id: int, calculator_query: CalculatorQuery
+        self, type_id: int, calculator_query: CalculatorQuery, *, user_id: UUID | None = None
     ) -> CalculatorPage:
         if self._sync is not None:
             await self._sync.sync_if_stale(type_id)
@@ -107,7 +111,7 @@ class ManufacturingService:
             **calculator_query.model_dump(include=query_field_names), type_ids=[type_id], limit=1
         )
         opportunities_page = await self.get_opportunities(
-            calculation_query, restrict_to_mass_production=False
+            calculation_query, restrict_to_mass_production=False, user_id=user_id
         )
         calculator_page = CalculatorPage(**opportunities_page.model_dump())
         if not opportunities_page.items:
@@ -174,7 +178,7 @@ class ManufacturingService:
             covered_units=covered_units,
         )
         if calculator_query.build_materials_if_cheaper and self._sourcing is not None:
-            plan = await self._sourcing.plan(type_id, calculator_query)
+            plan = await self._sourcing.plan(type_id, calculator_query, user_id=user_id)
             if plan is None:
                 calculator_page.sourcing_warning = (
                     "Material sourcing comparison unavailable; market purchase costs are shown."
@@ -240,12 +244,20 @@ class ManufacturingService:
         return calculator_page
 
     async def get_opportunities(
-        self, opportunity_query: ManufacturingQuery, *, restrict_to_mass_production: bool = True
+        self,
+        opportunity_query: ManufacturingQuery,
+        *,
+        restrict_to_mass_production: bool = True,
+        user_id: UUID | None = None,
     ) -> OpportunityPage:
         now = self._clock()
         opportunity_inputs = await OpportunityDataLoader(
             self._repository, self._history, self._invention
         ).load(opportunity_query, now, restrict_to_mass_production)
+        if self._personalizer is not None and user_id is not None:
+            opportunity_inputs.invention_results = await self._personalizer.personalize_requests(
+                opportunity_inputs.invention_results, user_id
+            )
         evaluation_result = evaluate_opportunities(
             opportunity_inputs, opportunity_query, now, self._refresh_policy
         )

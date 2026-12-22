@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field, TypeAdapter
 
+from app.contracts.invention_skills import ENCRYPTION_SKILLS, SCIENCE_SKILLS
 from app.core.concurrency import gather_all
 from app.domains.invention.models import (
     DECRYPTORS,
@@ -14,48 +15,6 @@ from app.domains.invention.models import (
 )
 from app.domains.manufacturing.gateway import IndustryClient, parse_duration_seconds
 from app.infrastructure.http import HttpStatusError
-
-# Public IndustryCostInput skill parameters; all relevant science skills share the supplied level.
-SCIENCE_SKILLS = (
-    "amarr_starship_engineering",
-    "caldari_starship_engineering",
-    "core_subsystem_technology",
-    "defensive_subsystem_technology",
-    "electromagnetic_physics",
-    "electronic_engineering",
-    "gallente_starship_engineering",
-    "graviton_physics",
-    "high_energy_physics",
-    "hydromagnetic_physics",
-    "laser_physics",
-    "mechanical_engineering",
-    "metallurgy",
-    "minmatar_starship_engineering",
-    "molecular_engineering",
-    "mutagenic_stabilization",
-    "nanite_engineering",
-    "nuclear_physics",
-    "offensive_subsystem_technology",
-    "plasma_physics",
-    "propulsion_subsystem_technology",
-    "quantum_physics",
-    "rocket_science",
-    "science",
-    "triglavian_quantum_engineering",
-    "upwell_starship_engineering",
-)
-ENCRYPTION_SKILLS = tuple(
-    f"{race}_encryption_methods"
-    for race in (
-        "amarr",
-        "caldari",
-        "gallente",
-        "minmatar",
-        "sleeper",
-        "triglavian",
-        "upwell",
-    )
-)
 
 
 class CopyingResponse(BaseModel):

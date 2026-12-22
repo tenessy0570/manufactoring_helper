@@ -339,7 +339,7 @@
                 <template x-if="page.batch && page.items[0].meta_group_id===2">
                   <details open class="calc-panel calc-invention-shopping" x-data="shoppingApp" x-effect="syncCalculatorBatch(page.batch,page.items[0].type_id,(appliedForm?.material_hub_id||appliedForm?.hub_id||'jita'))">
                     <summary>Invention shopping</summary>
-                    <p class="muted">Skills II / II / II. Best-value decryptor for the requested finished units. This shopping budget is separate from the profitability estimate above.</p>
+                    <p class="muted">Uses your account invention skills. Best-value decryptor for the requested finished units. Shopping quantities are rounded to whole copies and attempts.</p>
                     <p class="muted" x-show="busy">Calculating invention supplies...</p>
                     <p class="error-banner" x-show="error" x-text="error"></p>
                     <button class="text-button" type="button" x-show="error" @click="calculate()">Retry invention shopping</button>
