@@ -69,7 +69,8 @@ only; no personal account data is included.
 
 Compare manufacturing candidates, demand, margins, production time, daily volume share and
 prices against trading history. Adjust daily profit to your play schedule and compare it with
-continuous production. Copy item names directly from the results.
+continuous production. Limit material purchases by sell-order depth and price range.
+Margins use total production costs. Copy item names directly from the results.
 
 ![Manufacturing opportunities with sample results](docs/screenshots/opportunities-results.png)
 
@@ -108,7 +109,18 @@ continuous production. Copy item names directly from the results.
 
 ### Account settings
 
-![Account settings with Telegram connection and password security cards](docs/screenshots/account-settings.png)
+![Account settings with production defaults, Telegram and password security](docs/screenshots/account-settings.png)
+
+<details>
+<summary>Invention skills by category</summary>
+
+Set individual skill levels in **My account > Invention skills**. Physics, engineering,
+encryption and subsystem skills have separate tabs. Defaults are level III; saved levels
+apply to Opportunities, the calculator and production estimates.
+
+![Dedicated invention skill settings with category tabs and level III defaults](docs/screenshots/invention-skills.png)
+
+</details>
 
 ### Scheduled notifications
 
