@@ -65,7 +65,7 @@ def calculate_timing(
             effective = calculated.model_copy(update={"seconds": calculated.seconds / slowdown})
             limited_daily_profit = min(
                 daily_without_invention,
-                estimate_buy_demand(product, effective, query).daily_profit,
+                estimate_buy_demand(product, effective, query, demand.units).daily_profit,
             )
         else:
             limited_daily_profit = daily_without_invention

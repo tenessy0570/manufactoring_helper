@@ -80,6 +80,10 @@
           <option value="buy">Buy orders (place a buy order)</option>
           </select>
         </label>
+        <label x-show="form.product_order_type === 'buy' && form.material_order_type === 'sell'"
+          title="Blank disables depth pricing. For Profit on demand, buy the batch materials from cheapest sell orders up to this percentage above the best price. Limit the batch if stock is insufficient. Invention supplies retain their separate estimate.">
+          Material purchase range above best (%)<input type="number" min="0" max="100" step="any" x-model="form.material_purchase_tolerance_pct" placeholder="Off (e.g. 5)">
+        </label>
       </div>
     </fieldset>
     <fieldset class="filter-group filters-demand">

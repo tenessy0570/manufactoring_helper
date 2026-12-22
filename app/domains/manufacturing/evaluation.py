@@ -14,6 +14,7 @@ from app.domains.manufacturing.models import (
     OpportunityEvaluation,
     OpportunityInputs,
 )
+from app.domains.manufacturing.procurement import price_material_batch
 from app.domains.manufacturing.timing import calculate_timing
 from app.domains.market.enums import OrderSide
 
@@ -131,6 +132,34 @@ def evaluate_opportunities(
             continue
         is_buy = query.product_order_type == OrderSide.BUY.value
         demand = estimate_buy_demand(product, calculated, query) if is_buy else None
+        material_limited = False
+        if (
+            demand is not None
+            and demand.full_runs > 0
+            and query.material_order_type == "sell"
+            and query.material_purchase_tolerance_pct is not None
+        ):
+            runs, priced_quotes = price_material_batch(
+                state.recipe, quotes, demand.full_runs, query.material_purchase_tolerance_pct
+            )
+            if runs == 0:
+                missing_prices += 1
+                continue
+            material_limited = runs < demand.full_runs
+            batch_demand = estimate_buy_demand(product, calculated, query, runs * calculated.units)
+            batch_product = product.model_copy(update={"buy_price": batch_demand.average_price})
+            repriced = calculate(
+                CalculationInput(
+                    recipe=state.recipe,
+                    quotes=priced_quotes,
+                    product_quote=batch_product,
+                    invention_cost_per_unit=invention_cost,
+                ),
+                query,
+            )
+            assert repriced is not None
+            calculated = repriced
+            demand = estimate_buy_demand(product, calculated, query, runs * calculated.units)
         order_count = demand.order_count if demand else product.sell_order_count
         orders_at_price = product.buy_orders_at_best if is_buy else product.sell_orders_at_best
         runs_at_price = demand.full_runs if demand else None
@@ -145,6 +174,8 @@ def evaluate_opportunities(
         )
         duration = timing.duration_seconds
         warnings: list[str] = []
+        if material_limited:
+            warnings.append("material_purchase_limited")
         if is_buy:
             if order_count is None or orders_at_price is None:
                 warnings.append("buy_order_count_unknown")

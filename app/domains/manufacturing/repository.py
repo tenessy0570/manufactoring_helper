@@ -16,6 +16,10 @@ _RECIPES = TypeAdapter(list[RecipeState])
 
 class ManufacturingRepository(ABC):
     @abstractmethod
+    async def get_sell_depth_quotes(
+        self, hub_id: HubId, type_ids: Sequence[int]
+    ) -> dict[int, MarketPrice]: ...
+    @abstractmethod
     async def get_recipes(self, type_ids: Sequence[int]) -> dict[int, RecipeState]: ...
 
     @abstractmethod
@@ -66,3 +70,8 @@ class SQLManufacturingRepository(ManufacturingRepository):
 
     async def get_quotes(self, hub_id: HubId, type_ids: Sequence[int]) -> dict[int, MarketPrice]:
         return await self._quotes.get_quotes(hub_id, type_ids, include_sell_levels=False)
+
+    async def get_sell_depth_quotes(
+        self, hub_id: HubId, type_ids: Sequence[int]
+    ) -> dict[int, MarketPrice]:
+        return await self._quotes.get_quotes(hub_id, type_ids, include_sell_levels=True)

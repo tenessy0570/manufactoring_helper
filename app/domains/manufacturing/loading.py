@@ -54,6 +54,12 @@ class OpportunityDataLoader:
         else:
             quotes = await self._repository.get_quotes(material_hub, material_ids)
             products = await self._repository.get_quotes(query.hub_id, product_ids)
+        if (
+            query.material_purchase_tolerance_pct is not None
+            and query.material_order_type == "sell"
+            and query.product_order_type == "buy"
+        ):
+            quotes.update(await self._repository.get_sell_depth_quotes(material_hub, material_ids))
         invention_settings = {
             candidate.type_id: InventionSettings(
                 type_id=candidate.type_id,

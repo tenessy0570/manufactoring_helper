@@ -70,6 +70,15 @@ class OpportunitySettings(LiquidityFilters):
         return value
 
     buy_demand_tolerance_pct: Decimal = Field(default=Decimal(5), ge=0, le=100, allow_inf_nan=False)
+    material_purchase_tolerance_pct: Decimal | None = Field(
+        default=None, ge=0, le=100, allow_inf_nan=False
+    )
+
+    @field_validator("material_purchase_tolerance_pct", mode="before")
+    @classmethod
+    def normalize_material_purchase_range(cls, value: Any) -> Any:
+        return None if value == "" else value
+
     account_restart_downtime: bool = False
     availability_windows: str = Field(default="09:00-23:00", max_length=200)
     restart_delay_minutes: int = Field(default=0, ge=0, le=1440)

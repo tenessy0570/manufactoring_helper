@@ -118,6 +118,7 @@ document.addEventListener('alpine:init', () => {
         material_order_type: 'sell',
         product_order_type: 'sell',
         buy_demand_tolerance_pct: '5',
+        material_purchase_tolerance_pct: '',
         min_profit: '',
         min_margin: '',
         max_price_increase_pct: '',
@@ -386,6 +387,7 @@ document.addEventListener('alpine:init', () => {
     },
     demandWarning(code) {
       return {
+        material_purchase_limited: 'Batch limited by available materials within your purchase price range.',
         single_buy_order: 'Only one buy order is available. Its removal could eliminate this selling opportunity.',
         single_buy_order_at_best: 'Only one order offers the best buy price. The displayed profit may disappear when it fills.',
         buy_order_count_unknown: 'The number of buy orders is unknown. Check available demand before building.',
