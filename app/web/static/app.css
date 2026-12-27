@@ -2620,3 +2620,26 @@ td {
 .skill-tabs button[aria-selected="true"] { background:#193b30; border-color:#70dcb0; color:#8ce5bf; }
 .skill-tabs button span { opacity:.7; font-size:11px; }
 .account-invention-skills { margin-top:16px; }
+
+/* Keep opportunity results compact; explanations are available on demand. */
+.detail-panel .detail-stats {
+    margin-bottom: 12px;
+    padding: 14px 0;
+}
+.detail-panel .history-section {
+    margin: 14px 0;
+    padding-top: 0;
+    border-top: 0;
+}
+.detail-panel .detail-inline-meta {
+    font-size: 11px;
+    font-weight: 400;
+    margin-left: 10px;
+}
+.detail-panel .detail-explanations {
+    margin-top: 16px;
+}
+.detail-panel .detail-explanations p {
+    font-size: 12px;
+    line-height: 1.6;
+}

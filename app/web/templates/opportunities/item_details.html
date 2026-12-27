@@ -34,26 +34,23 @@
             :class="Number(selected.profit_per_unit) < 0 ? 'negative' : 'positive'"
             x-text="formatFullMoney(selected.profit_per_unit)"
           ></strong></div>
-          <div><span>Margin / total production cost</span><strong x-text="formatPercent(selected.margin_pct)"></strong></div>
+          <div><span>Margin</span><strong x-text="formatPercent(selected.margin_pct)"></strong></div>
           <div><span>Units per run</span><strong x-text="selected.units"></strong></div>
         </div>
         <div
           class="detail-note"
           x-show="isStale(selected)"
-          x-text="staleExplanation(selected)"
+          :title="staleExplanation(selected)"
+          x-text="'Prices due for refresh'"
         ></div>
-        <p class="detail-context"><span x-text="getHubName(resultForm.material_hub_id || resultForm.hub_id)"></span> material prices, <span
-          x-text="resultForm.material_order_type === 'buy' ? 'buy orders (placing purchase orders)' : 'sell orders (immediate purchase)'"
-        ></span>. Product sold in <span x-text="getHubName(resultForm.hub_id)"></span> using <span
-          x-text="resultForm.product_order_type === 'buy' ? 'buy orders (immediate sale)' : 'sell orders (listing your product)'"
-        ></span>.</p>
+
         <section class="history-section">
-          <h3>Regional trading history</h3>
-          <p class="muted">Completed UTC days for the entire <span x-text="getHubName(resultForm.hub_id)"></span> region, over the selected <span x-text="resultForm.days"></span>-day period. Saved history only; missing dates are not invented or joined across gaps.</p>
+          <h3>Trading history <span class="muted detail-inline-meta"><span x-text="getHubName(resultForm.hub_id)"></span> region &middot; <span x-text="resultForm.days"></span> days</span></h3>
+
           {% include "market_history_chart.html" %}
         </section>
-        <h3>Materials for one production run</h3>
-        <p class="muted">One run produces <strong x-text="selected.units"></strong> finished units and takes <strong x-text="duration(selected.seconds)"></strong> at base production time. Quantities below are per run; cost and profit summaries are per finished unit.</p>
+        <h3>Materials / run <span class="muted detail-inline-meta" x-text="duration(selected.seconds)"></span></h3>
+
         <p
           class="detail-note"
           role="status"
@@ -101,12 +98,7 @@
           </table>
         </div>
         <h3>Per finished unit (ISK)</h3>
-        <p
-          class="muted"
-          x-show="selected.estimated_item_value_per_unit !== null && selected.estimated_item_value_per_unit !== undefined"
-        >
-          Manufacturing tax basis (EIV): <strong x-text="formatFullMoney(selected.estimated_item_value_per_unit)"></strong> ISK per unit. Facility tax and system cost index are charged on this value; SCC is included in the base installation charge.
-        </p>
+
         <div class="cost-lines">
           <div><span>Materials</span><strong x-text="formatFullMoney(selected.material_cost_per_unit)"></strong></div>
           <div><span>Base installation / SCC surcharge</span><strong
@@ -129,13 +121,13 @@
             <h3>Current selling capacity within your buy-price range</h3>
             <p><strong x-text="selected.production_limit_units"></strong> units across <strong x-text="selected.full_runs_at_buy_price"></strong> full production runs within <span x-text="demandTolerance()"></span>% of the best buy price.</p>
             <p>Estimated manufacturing time on <span x-text="getProductionLineCount()"></span> line(s): <strong x-text="formatDemandDuration(selected)"></strong>.</p>
-            <p class="muted">Uses the cached EVE Ref duration with source skill modifiers already included. Full runs are distributed across the selected lines, assuming enough blueprints; no additional skill reduction is applied. Excludes invention, copying and manufacturing the input materials. Batch time includes copying and invention when their checkboxes are enabled, using the selected slots.</p>
+
             <div>Total profit after filling this demand: <strong x-text="formatFullMoney(selected.profit_at_current_buy_price)"></strong></div>
             <p x-show="selected.buy_demand_average_price">Average sale price: <strong x-text="formatFullMoney(selected.buy_demand_average_price)"></strong> ISK. Lowest included order price: <strong x-text="formatFullMoney(selected.buy_demand_min_price)"></strong> ISK.</p>
             <p class="muted" x-show="selected.buy_demand_depth_available === false">
               Only best-price data is loaded for this snapshot. The next market refresh will load nearby buy-price levels.
             </p>
-            <p class="muted">Orders are filled from the highest price down. Profit uses their actual prices, not the best price for every unit. This is current demand, not replenishing daily demand.</p>
+
           </section>
         </template>
         <ul class="demand-warnings" x-show="selected.demand_warnings.length">
@@ -163,7 +155,7 @@
                 ></button>
               </div>
             </div>
-            <p class="muted">Tax-free material estimate: datacores and decryptors only; excludes installation taxes and broker fees. Success chance is per attempt. Estimated cost includes failed attempts and the output of each successful blueprint copy. Saved valuations update daily.</p>
+
             <p
               class="detail-note"
               x-show="inventionMessage"
@@ -218,7 +210,29 @@
             </template>
           </section>
         </template>
-        <div class="detail-note">Profit per day is theoretical slot throughput; buy-mode ranking is capped by demand in the selected price range. History is regional. ME/TE bonuses, hauling and blueprint copy/purchase costs are not included.</div>
+
+        <section class="detail-explanations" x-data="{ showNotes: false }">
+          <button type="button" class="button secondary compact" @click="showNotes = !showNotes" :aria-expanded="showNotes" aria-controls="opportunity-calculation-notes" x-text="showNotes ? 'Hide calculation details' : 'Calculation details'"></button>
+          <div id="opportunity-calculation-notes" x-show="showNotes" x-cloak>
+            <p class="detail-context"><span x-text="getHubName(resultForm.material_hub_id || resultForm.hub_id)"></span> material prices, <span
+          x-text="resultForm.material_order_type === 'buy' ? 'buy orders (placing purchase orders)' : 'sell orders (immediate purchase)'"
+        ></span>. Product sold in <span x-text="getHubName(resultForm.hub_id)"></span> using <span
+          x-text="resultForm.product_order_type === 'buy' ? 'buy orders (immediate sale)' : 'sell orders (listing your product)'"
+        ></span>.</p>
+            <p class="muted">Completed UTC days for the entire <span x-text="getHubName(resultForm.hub_id)"></span> region, over the selected <span x-text="resultForm.days"></span>-day period. Saved history only; missing dates are not invented or joined across gaps.</p>
+            <p class="muted">One run produces <strong x-text="selected.units"></strong> finished units and takes <strong x-text="duration(selected.seconds)"></strong> at base production time. Quantities below are per run; cost and profit summaries are per finished unit.</p>
+            <p
+          class="muted"
+          x-show="selected.estimated_item_value_per_unit !== null && selected.estimated_item_value_per_unit !== undefined"
+        >
+          Manufacturing tax basis (EIV): <strong x-text="formatFullMoney(selected.estimated_item_value_per_unit)"></strong> ISK per unit. Facility tax and system cost index are charged on this value; SCC is included in the base installation charge.
+        </p>
+            <p class="muted">Uses the cached EVE Ref duration with source skill modifiers already included. Full runs are distributed across the selected lines, assuming enough blueprints; no additional skill reduction is applied. Excludes invention, copying and manufacturing the input materials. Batch time includes copying and invention when their checkboxes are enabled, using the selected slots.</p>
+            <p class="muted">Orders are filled from the highest price down. Profit uses their actual prices, not the best price for every unit. This is current demand, not replenishing daily demand.</p>
+            <p class="muted">Tax-free material estimate: datacores and decryptors only; excludes installation taxes and broker fees. Success chance is per attempt. Estimated cost includes failed attempts and the output of each successful blueprint copy. Saved valuations update daily.</p>
+            <div class="detail-note">Profit per day is theoretical slot throughput; buy-mode ranking is capped by demand in the selected price range. History is regional. ME/TE bonuses, hauling and blueprint copy/purchase costs are not included.</div>
+          </div>
+        </section>
       </div>
     </template>
   </section>
