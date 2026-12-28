@@ -17,6 +17,11 @@ async def test_account_default_skills_do_not_mutate_shared_requests() -> None:
     skills = AsyncMock(spec=InventionSkillsService)
     skills.get_skills.return_value = InventionSkills()
     metadata = AsyncMock(spec=InventionSkillMetadata)
+    metadata.get_required_skills.return_value = [
+        InventionSkill.HIGH_ENERGY_PHYSICS,
+        InventionSkill.LASER_PHYSICS,
+        InventionSkill.AMARR_ENCRYPTION_METHODS,
+    ]
     personalizer = InventionPersonalizer(skills, metadata)
     shared = request()
     result = (await personalizer.personalize_requests({shared.key: shared}, uuid4()))[shared.key]
@@ -29,7 +34,7 @@ async def test_account_default_skills_do_not_mutate_shared_requests() -> None:
     assert shared.result.best.expected_cost_per_unit is not None
     assert result.result.best.expected_cost_per_unit > shared.result.best.expected_cost_per_unit
     assert shared.result.best.plan.probability == Decimal("0.5")
-    metadata.get_required_skills.assert_not_awaited()
+    metadata.get_required_skills.assert_awaited_once()
 
 
 async def test_only_required_skills_change_the_chance_and_users_are_isolated() -> None:
@@ -55,7 +60,7 @@ async def test_only_required_skills_change_the_chance_and_users_are_isolated() -
     low = (await personalizer.adjust_plans([plan], uuid4()))[0]
     assert high.probability == plan.probability
     assert low.probability == plan.probability * 153 / 172
-    metadata.get_required_skills.assert_awaited_once_with(plan.source_blueprint_id)
+    assert metadata.get_required_skills.await_count == 2
 
 
 @pytest.mark.parametrize("value", [0, 6, 2.5, True, "2"])
@@ -70,3 +75,25 @@ def test_unknown_skills_rejected_and_partial_preferences_fill_defaults() -> None
     skills = InventionSkills(levels={InventionSkill.LASER_PHYSICS: 4})
     assert skills.get_level(InventionSkill.HIGH_ENERGY_PHYSICS) == 3
     assert skills.get_level(InventionSkill.LASER_PHYSICS) == 4
+
+
+async def test_invention_without_encryption_uses_only_required_science_skills() -> None:
+    skills = AsyncMock(spec=InventionSkillsService)
+    skills.get_skills.side_effect = [
+        InventionSkills(),
+        InventionSkills(levels={InventionSkill.AMARR_ENCRYPTION_METHODS: 4}),
+        InventionSkills(levels={InventionSkill.HIGH_ENERGY_PHYSICS: 4}),
+    ]
+    metadata = AsyncMock(spec=InventionSkillMetadata)
+    metadata.get_required_skills.return_value = [
+        InventionSkill.HIGH_ENERGY_PHYSICS,
+        InventionSkill.LASER_PHYSICS,
+    ]
+    personalizer = InventionPersonalizer(skills, metadata)
+    plan = get_plan(probability="0.34").model_copy(update={"source_blueprint_id": 48107})
+    default = (await personalizer.adjust_plans([plan], uuid4()))[0]
+    encryption_changed = (await personalizer.adjust_plans([plan], uuid4()))[0]
+    science_changed = (await personalizer.adjust_plans([plan], uuid4()))[0]
+    assert default.probability == plan.probability * 9 / 10
+    assert encryption_changed.probability == default.probability
+    assert science_changed.probability == plan.probability * 37 / 40

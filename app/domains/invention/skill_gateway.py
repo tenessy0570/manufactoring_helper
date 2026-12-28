@@ -45,6 +45,7 @@ class CachedInventionSkillMetadata(InventionSkillMetadata):
             return [
                 str(InventionSkill(name))
                 for name in await gather_all(get_name(key) for key in requirements)
+                if name in {skill.value for skill in InventionSkill}
             ]
 
         data = await self._cache.get_or_load(

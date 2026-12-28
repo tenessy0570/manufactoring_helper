@@ -27,29 +27,22 @@ class InventionPersonalizer:
     async def _adjust_plans(
         self, plans: list[InventionPlan], skills: InventionSkills
     ) -> list[InventionPlan]:
-        science = {
-            skills.get_level(InventionSkill(name)) for name in SCIENCE_SKILLS if name != "science"
-        }
-        encryption = {skills.get_level(InventionSkill(name)) for name in ENCRYPTION_SKILLS}
         result = []
         requirements: dict[int, list[InventionSkill]] = {}
         for plan in plans:
-            if len(science) == len(encryption) == 1:
-                science_sum, encryption_level = 2 * next(iter(science)), next(iter(encryption))
-            else:
-                if plan.source_blueprint_id not in requirements:
-                    requirements[
-                        plan.source_blueprint_id
-                    ] = await self._metadata.get_required_skills(plan.source_blueprint_id)
-                required = requirements[plan.source_blueprint_id]
-                scientific = [name for name in required if name.value in SCIENCE_SKILLS]
-                encrypted = [name for name in required if name.value in ENCRYPTION_SKILLS]
-                if len(scientific) != 2 or len(encrypted) != 1:
-                    raise ValueError("Unsupported invention skill requirements")
-                science_sum = sum(skills.get_level(name) for name in scientific)
-                encryption_level = skills.get_level(encrypted[0])
+            if plan.source_blueprint_id not in requirements:
+                requirements[plan.source_blueprint_id] = await self._metadata.get_required_skills(
+                    plan.source_blueprint_id
+                )
+            required = requirements[plan.source_blueprint_id]
+            scientific = [name for name in required if name.value in SCIENCE_SKILLS]
+            encrypted = [name for name in required if name.value in ENCRYPTION_SKILLS]
+            if len(scientific) != 2 or len(encrypted) > 1:
+                raise ValueError("Unsupported invention skill requirements")
+            science_sum = sum(skills.get_level(name) for name in scientific)
+            encryption_level = skills.get_level(encrypted[0]) if encrypted else 0
             numerator = 120 + 4 * science_sum + 3 * encryption_level
-            denominator = 120 + 8 * SCIENCE_LEVEL + 3 * ENCRYPTION_LEVEL
+            denominator = 120 + 8 * SCIENCE_LEVEL + (3 * ENCRYPTION_LEVEL if encrypted else 0)
             divisor = gcd(numerator, denominator)
             probability = plan.probability * (numerator // divisor) / (denominator // divisor)
             result.append(plan.model_copy(update={"probability": min(Decimal(1), probability)}))
